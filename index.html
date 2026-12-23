@@ -1,0 +1,1656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Adam Cabin — 6×12 Bag Stock Management</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              dark: '#0f172a',
+              emerald: '#16a34a',
+              crimson: '#dc2626',
+              amber: '#d97706',
+              indigo: '#4f46e5',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Supabase JS v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- jsPDF & AutoTable for PDF Report Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Tactile Keypad Button Press */
+    .keypad-btn {
+      transition: transform 0.08s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .keypad-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Smooth view transitions */
+    .view-section {
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Toast animation */
+    @keyframes slideUpToast {
+      from { opacity: 0; transform: translate(-50%, 16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-animate {
+      animation: slideUpToast 0.22s ease-out forwards;
+    }
+
+    /* Hide number input arrows if any */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-20 md:pb-6">
+
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Logo & Bag Type Badge -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center shrink-0 shadow-sm">
+          <!-- Bag / Cabin SVG Icon -->
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">Adam Cabin</h1>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-slate-900 text-white tracking-wide">6×12</span>
+          </div>
+          <p class="text-[11px] sm:text-xs text-slate-500 font-medium truncate">Bag Stock Management System</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation Tabs -->
+      <nav class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-xl" id="desktop-nav">
+        <button data-tab="home" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">Overview</button>
+        <button data-tab="add" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">Add Bags</button>
+        <button data-tab="lab" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">Lab Tag</button>
+        <button data-tab="stock" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">Blend &amp; Pack</button>
+        <button data-tab="report" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">Daily Report</button>
+      </nav>
+
+      <!-- Right Controls: Status Badge, Refresh, Developer Info -->
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Connection Status Badge -->
+        <button id="btn-status-info" title="Database connection status" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-600 transition-colors">
+          <span id="status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="status-text" class="hidden sm:inline">Connecting...</span>
+        </button>
+
+        <!-- Refresh Data Button -->
+        <button id="btn-refresh" title="Refresh data" class="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 transition-colors active:scale-95">
+          <svg id="refresh-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+
+        <!-- Developer Info Modal Button -->
+        <button id="btn-dev-info" title="Developer Information" class="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 transition-colors active:scale-95">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- NON-INTRUSIVE SQL SETUP BANNER (Shown only if 'bags' table is missing) -->
+  <div id="sql-banner" class="hidden bg-amber-50 border-b border-amber-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-sm">
+      <div class="flex items-center gap-2 text-amber-800">
+        <svg class="w-5 h-5 shrink-0 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+        <span>Database table <code class="px-1.5 py-0.5 bg-amber-100 rounded font-mono text-xs font-bold">bags</code> not found in Supabase yet.</span>
+      </div>
+      <button id="btn-open-sql-modal" class="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition-colors">
+        View Setup SQL
+      </button>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6">
+
+    <!-- ==================== VIEW 1: HOME / OVERVIEW ==================== -->
+    <section id="view-home" class="view-section space-y-6">
+      <!-- Welcome & Active Type Strip -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Stock Overview</h2>
+          <p class="text-sm text-slate-500">Live inventory for <span class="font-semibold text-slate-800">6×12 Cabin Bags</span></p>
+        </div>
+        <div class="flex items-center gap-2 text-xs text-slate-500 bg-white border border-slate-200 px-3 py-1.5 rounded-xl w-fit">
+          <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span id="overview-date-label">Loading date...</span>
+        </div>
+      </div>
+
+      <!-- Primary KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <!-- Green Bags (Pass) -->
+        <div class="bg-gradient-to-br from-emerald-600 to-green-700 text-white rounded-2xl p-4 sm:p-5 shadow-md shadow-emerald-600/15 relative overflow-hidden">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs sm:text-sm font-semibold text-emerald-100">Green Bags</span>
+            <span class="p-2 rounded-xl bg-white/15">
+              <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </span>
+          </div>
+          <div id="kpi-green" class="text-3xl sm:text-4xl font-extrabold tracking-tight">0</div>
+          <p class="text-[11px] sm:text-xs text-emerald-100 mt-1.5 font-medium">In Stock (Pass)</p>
+        </div>
+
+        <!-- Red Bags (Fail) -->
+        <div class="bg-gradient-to-br from-red-600 to-rose-700 text-white rounded-2xl p-4 sm:p-5 shadow-md shadow-red-600/15 relative overflow-hidden">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs sm:text-sm font-semibold text-red-100">Red Bags</span>
+            <span class="p-2 rounded-xl bg-white/15">
+              <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </span>
+          </div>
+          <div id="kpi-red" class="text-3xl sm:text-4xl font-extrabold tracking-tight">0</div>
+          <p class="text-[11px] sm:text-xs text-red-100 mt-1.5 font-medium">In Stock (Fail)</p>
+        </div>
+
+        <!-- Pending Lab -->
+        <div class="bg-gradient-to-br from-amber-500 to-orange-600 text-white rounded-2xl p-4 sm:p-5 shadow-md shadow-amber-500/15 relative overflow-hidden">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs sm:text-sm font-semibold text-amber-100">Pending Lab</span>
+            <span class="p-2 rounded-xl bg-white/15">
+              <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </span>
+          </div>
+          <div id="kpi-pending" class="text-3xl sm:text-4xl font-extrabold tracking-tight">0</div>
+          <p class="text-[11px] sm:text-xs text-amber-100 mt-1.5 font-medium">Awaiting Tag</p>
+        </div>
+
+        <!-- Total Active Stock -->
+        <div class="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-md shadow-slate-900/15 relative overflow-hidden">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs sm:text-sm font-semibold text-slate-300">Active Stock</span>
+            <span class="p-2 rounded-xl bg-white/10">
+              <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+              </svg>
+            </span>
+          </div>
+          <div id="kpi-active-total" class="text-3xl sm:text-4xl font-extrabold tracking-tight">0</div>
+          <p class="text-[11px] sm:text-xs text-slate-400 mt-1.5 font-medium">Pending + Green + Red</p>
+        </div>
+      </div>
+
+      <!-- Secondary Mini-Stats Row -->
+      <div class="grid grid-cols-2 gap-3 sm:gap-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 flex items-center justify-between shadow-sm">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+              </svg>
+            </div>
+            <div>
+              <p class="text-xs font-medium text-slate-500">Sent to Packing</p>
+              <p id="kpi-packed" class="text-xl sm:text-2xl font-extrabold text-slate-900">0</p>
+            </div>
+          </div>
+          <span class="hidden sm:inline-flex px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">Total Packed</span>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 flex items-center justify-between shadow-sm">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+            </div>
+            <div>
+              <p class="text-xs font-medium text-slate-500">Sent to Blend</p>
+              <p id="kpi-blended" class="text-xl sm:text-2xl font-extrabold text-slate-900">0</p>
+            </div>
+          </div>
+          <span class="hidden sm:inline-flex px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-50 text-purple-700">Total Blended</span>
+        </div>
+      </div>
+
+      <!-- Quick Action Buttons -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+        <h3 class="text-sm font-bold text-slate-900 mb-3">Quick Actions</h3>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+          <button onclick="switchTab('add')" class="flex items-center justify-center gap-2 px-3 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition-all active:scale-95 shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            Add Bag
+          </button>
+          <button onclick="switchTab('lab')" class="flex items-center justify-center gap-2 px-3 py-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-semibold transition-all active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
+            Lab Tag
+          </button>
+          <button onclick="openStockSubTab('blend')" class="flex items-center justify-center gap-2 px-3 py-3 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs sm:text-sm font-semibold transition-all active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            Blend Red
+          </button>
+          <button onclick="openStockSubTab('pack')" class="flex items-center justify-center gap-2 px-3 py-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-semibold transition-all active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+            Send to Pack
+          </button>
+          <button onclick="switchTab('report')" class="col-span-2 sm:col-span-1 flex items-center justify-center gap-2 px-3 py-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-semibold transition-all active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            Daily Report
+          </button>
+        </div>
+      </div>
+
+      <!-- Recent Activity -->
+      <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="px-4 sm:px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-900">Recent Activity</h3>
+          <button onclick="switchTab('lab')" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">View All →</button>
+        </div>
+        <div id="recent-activity-list" class="divide-y divide-slate-100">
+          <div class="p-8 text-center text-sm text-slate-400">No bags recorded yet.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: ADD BAGS (MORNING ENTRY) ==================== -->
+    <section id="view-add" class="view-section hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Left: Controls + On-Screen Numeric Keypad -->
+        <div class="lg:col-span-6 xl:col-span-5 space-y-4">
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-lg font-extrabold text-slate-900">Morning Bag Entry</h2>
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">Range: 1–1000</span>
+            </div>
+
+            <!-- Bag Type Selector (Future-proof) -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Bag Type</label>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white shadow-sm">
+                  6×12 (Active)
+                </button>
+                <span class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-400 border border-dashed border-slate-300 cursor-not-allowed">
+                  12×30 · Soon
+                </span>
+                <span class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-400 border border-dashed border-slate-300 cursor-not-allowed">
+                  10×12 · Soon
+                </span>
+                <span class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-400 border border-dashed border-slate-300 cursor-not-allowed">
+                  -30 · Soon
+                </span>
+              </div>
+            </div>
+
+            <!-- Production Date Picker (Default: Yesterday) -->
+            <div>
+              <label for="add-date-input" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                Production Date <span class="text-amber-600 normal-case font-medium">(Defaults to Yesterday)</span>
+              </label>
+              <input type="date" id="add-date-input" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white transition-all" />
+            </div>
+
+            <!-- Custom Bag Number Display (No OS keyboard on mobile, PC typing supported) -->
+            <div>
+              <label for="bag-number-display" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                Bag Number
+              </label>
+              <div class="relative">
+                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-2xl">#</span>
+                <input
+                  id="bag-number-display"
+                  type="text"
+                  inputmode="none"
+                  readonly
+                  placeholder="---"
+                  class="w-full pl-11 pr-4 py-4 rounded-2xl border-2 border-slate-900 bg-slate-50 text-center text-4xl font-extrabold tracking-widest text-slate-900 focus:outline-none"
+                />
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1.5 text-center">Tap keypad below or type on your PC keyboard &amp; press Enter</p>
+            </div>
+
+            <!-- Custom Built-in On-Screen Numeric Keypad -->
+            <div class="grid grid-cols-3 gap-2.5 pt-1">
+              <button type="button" data-key="1" class="keypad-btn h-14 sm:h-16 rounded-2xl bg-slate-100 hover:bg-slate-200 text-2xl font-bold text-slate-900 border border-slate-200 shadow-sm">1</button>
+              <button type="button" data-key="2" class="keypad-btn h-14 sm:h-16 rounded-2xl bg-slate-100 hover:bg-slate-200 text-2xl font-bold text-slate-900 border border-slate-200 shadow-sm">2</button>
+              <button type="button" data-key="3" class="keypad-btn h-14 sm:h-16 rounded-2xl bg-slate-100 hover:bg-slate-200 text-2xl font-bold text-slate-900 border border-slate-200 shadow-sm">3</button>
+              <button type="button" data-key="4" class="keypad-btn h-14 sm:h-16 rounded-2xl bg-slate-100 hover:bg-slate-200 text-2xl font-bold text-slate-900 border border-slate-200 shadow-sm">4</button>
+              <button type="button" data-key="5" class="keypad-btn h-14 sm:h-16 rounded-2xl bg-slate-100 hover:bg-slate-200 text-2xl font-bold text-slate-900 border border-slate-200 shadow-sm">5</button>
+              <button type="button" data-key="6" class="keypad-btn h-14 sm:h-16 rounded-2xl bg-slate-100 hover:bg-slate-200 text-2xl font-bold text-slate-900 border border-slate-200 shadow-sm">6</button>
+              <button type="button" data-key="7" class="keypad-btn h-14 sm:h-16 rounded-2xl bg-slate-100 hover:bg-slate-200 text-2xl font-bold text-slate-900 border border-slate-200 shadow-sm">7</button>
+              <button type="button" data-key="8" class="keypad-btn h-14 sm:h-16 rounded-2xl bg-slate-100 hover:bg-slate-200 text-2xl font-bold text-slate-900 border border-slate-200 shadow-sm">8</button>
+              <button type="button" data-key="9" class="keypad-btn h-14 sm:h-16 rounded-2xl bg-slate-100 hover:bg-slate-200 text-2xl font-bold text-slate-900 border border-slate-200 shadow-sm">9</button>
+
+              <!-- Clear -->
+              <button type="button" data-key="C" class="keypad-btn h-14 sm:h-16 rounded-2xl bg-red-50 hover:bg-red-100 text-base font-bold text-red-600 border border-red-200 shadow-sm">Clear</button>
+              <!-- 0 -->
+              <button type="button" data-key="0" class="keypad-btn h-14 sm:h-16 rounded-2xl bg-slate-100 hover:bg-slate-200 text-2xl font-bold text-slate-900 border border-slate-200 shadow-sm">0</button>
+              <!-- Backspace -->
+              <button type="button" data-key="BS" class="keypad-btn h-14 sm:h-16 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 border border-slate-300 shadow-sm flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414 6.414a2 2 0 001.414.586H19a2 2 0 002-2V7a2 2 0 00-2-2h-8.172a2 2 0 00-1.414.586L3 12z" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- Enter / Add Bag Button -->
+            <button type="button" id="btn-submit-bag" class="keypad-btn w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-lg font-extrabold tracking-wide shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+              ADD BAG
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Added for Selected Date -->
+        <div class="lg:col-span-6 xl:col-span-7 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+          <div class="px-4 sm:px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-slate-900">Added for <span id="added-date-label" class="text-indigo-600">—</span></h3>
+              <p class="text-xs text-slate-500">Tap trash icon to remove a mistake</p>
+            </div>
+            <span id="added-count-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-900 text-white">0 bags</span>
+          </div>
+          <div id="added-bags-list" class="divide-y divide-slate-100 max-h-[540px] overflow-y-auto">
+            <div class="p-8 text-center text-sm text-slate-400">No bags entered for this date yet.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: LAB TAGGING (PASS / FAIL) ==================== -->
+    <section id="view-lab" class="view-section hidden space-y-4">
+      <!-- Header & Filters -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Lab Tagging (Pass / Fail)</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Assign Green (Pass) or Red (Fail) tags after lab inspection</p>
+          </div>
+          <!-- Bulk Toggle Button -->
+          <button id="btn-lab-bulk-toggle" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs sm:text-sm font-semibold text-slate-700 w-fit transition-colors">
+            Bulk Select Mode
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <!-- Search Bag # -->
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input type="text" id="lab-search" placeholder="Search Bag # (e.g. 289)" class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white" />
+          </div>
+          <!-- Date Filter -->
+          <input type="date" id="lab-date-filter" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white" />
+          <!-- Clear Date Button -->
+          <button id="btn-lab-all-dates" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition-colors">
+            Show All Dates
+          </button>
+        </div>
+
+        <!-- Status Filter Pills -->
+        <div class="flex flex-wrap gap-2">
+          <button data-lab-filter="pending" class="lab-filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition-all bg-amber-500 text-white shadow-sm">
+            All Pending
+          </button>
+          <button data-lab-filter="pass" class="lab-filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition-all bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700">
+            Pass (Green)
+          </button>
+          <button data-lab-filter="fail" class="lab-filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition-all bg-slate-100 text-slate-600 hover:bg-red-50 hover:text-red-700">
+            Fail (Red)
+          </button>
+          <button data-lab-filter="all" class="lab-filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
+            All Active
+          </button>
+        </div>
+
+        <!-- Bulk Actions Bar (Hidden until bulk mode active & items selected) -->
+        <div id="lab-bulk-bar" class="hidden bg-slate-900 text-white rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-3">
+            <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+              <input type="checkbox" id="lab-select-all" class="w-4 h-4 rounded accent-emerald-500" />
+              Select All
+            </label>
+            <span id="lab-selected-count" class="text-xs text-slate-300 font-medium">0 selected</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-lab-bulk-pass" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold transition-colors">
+              Mark Selected PASS
+            </button>
+            <button id="btn-lab-bulk-fail" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-xs font-bold transition-colors">
+              Mark Selected FAIL
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lab Bags Grid/List -->
+      <div id="lab-bags-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div class="col-span-full bg-white border border-slate-200 rounded-2xl p-10 text-center text-sm text-slate-400">
+          No matching bags found.
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: STOCK ACTIONS (BLEND & PACK) ==================== -->
+    <section id="view-stock" class="view-section hidden space-y-4">
+      <!-- Sub-tabs: Blend Red / Send to Packing -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex bg-slate-100 p-1 rounded-xl w-full sm:w-auto">
+            <button id="subtab-blend" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-bold transition-all bg-red-600 text-white shadow-sm">
+              Blend Red Bags
+            </button>
+            <button id="subtab-pack" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-bold transition-all text-slate-600 hover:text-slate-900">
+              Send to Packing
+            </button>
+          </div>
+
+          <button id="btn-stock-history-toggle" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 w-fit transition-colors">
+            Show Recently Processed
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input type="text" id="stock-search" placeholder="Search Bag #" class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white" />
+          </div>
+          <input type="date" id="stock-date-filter" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white" />
+          <button id="btn-stock-all-dates" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition-colors">
+            Show All Dates
+          </button>
+        </div>
+
+        <!-- Bulk Action Bar -->
+        <div id="stock-bulk-bar" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <label class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700 cursor-pointer">
+            <input type="checkbox" id="stock-select-all" class="w-4 h-4 rounded accent-slate-900" />
+            Select All Visible (<span id="stock-visible-count">0</span>)
+          </label>
+          <button id="btn-stock-execute-bulk" disabled class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-red-600 hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm">
+            Send Selected to Blend (0)
+          </button>
+        </div>
+      </div>
+
+      <!-- Stock Bags List -->
+      <div id="stock-bags-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div class="col-span-full bg-white border border-slate-200 rounded-2xl p-10 text-center text-sm text-slate-400">
+          No bags in this list.
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: DAILY REPORT & PDF EXPORT ==================== -->
+    <section id="view-report" class="view-section hidden space-y-5">
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Daily Report</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Adam Cabin — 6×12 Bag Production &amp; Quality Summary</p>
+          </div>
+          <button id="btn-download-pdf" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold shadow-sm transition-all active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            Download PDF Report
+          </button>
+        </div>
+
+        <!-- Date Range Controls -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg">
+          <div>
+            <label for="report-start-date" class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">From Date</label>
+            <input type="date" id="report-start-date" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white" />
+          </div>
+          <div>
+            <label for="report-end-date" class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">To Date</label>
+            <input type="date" id="report-end-date" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Report Summary KPI Grid -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="bg-white border border-slate-200 rounded-2xl p-3.5 text-center shadow-sm">
+          <p class="text-[11px] font-semibold text-slate-500 uppercase">Produced</p>
+          <p id="rep-total" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-center">
+          <p class="text-[11px] font-semibold text-amber-700 uppercase">Pending</p>
+          <p id="rep-pending" class="text-2xl font-extrabold text-amber-700 mt-1">0</p>
+        </div>
+        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 text-center">
+          <p class="text-[11px] font-semibold text-emerald-700 uppercase">Pass (Green)</p>
+          <p id="rep-pass" class="text-2xl font-extrabold text-emerald-700 mt-1">0</p>
+        </div>
+        <div class="bg-red-50 border border-red-200 rounded-2xl p-3.5 text-center">
+          <p class="text-[11px] font-semibold text-red-700 uppercase">Fail (Red)</p>
+          <p id="rep-fail" class="text-2xl font-extrabold text-red-700 mt-1">0</p>
+        </div>
+        <div class="bg-purple-50 border border-purple-200 rounded-2xl p-3.5 text-center">
+          <p class="text-[11px] font-semibold text-purple-700 uppercase">Blended</p>
+          <p id="rep-blended" class="text-2xl font-extrabold text-purple-700 mt-1">0</p>
+        </div>
+        <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3.5 text-center">
+          <p class="text-[11px] font-semibold text-indigo-700 uppercase">Packed</p>
+          <p id="rep-packed" class="text-2xl font-extrabold text-indigo-700 mt-1">0</p>
+        </div>
+      </div>
+
+      <!-- Visual Distribution Bar -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-semibold text-slate-600 mb-2">
+          <span>Quality &amp; Stock Distribution</span>
+          <span id="rep-pass-rate">Pass Rate: —</span>
+        </div>
+        <div class="h-4 w-full bg-slate-100 rounded-full overflow-hidden flex">
+          <div id="bar-pass" class="h-full bg-emerald-500 transition-all duration-500" style="width: 0%"></div>
+          <div id="bar-packed" class="h-full bg-indigo-500 transition-all duration-500" style="width: 0%"></div>
+          <div id="bar-fail" class="h-full bg-red-500 transition-all duration-500" style="width: 0%"></div>
+          <div id="bar-blended" class="h-full bg-purple-500 transition-all duration-500" style="width: 0%"></div>
+          <div id="bar-pending" class="h-full bg-amber-400 transition-all duration-500" style="width: 0%"></div>
+        </div>
+        <div class="flex flex-wrap gap-3 mt-3 text-[11px] font-medium text-slate-600">
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Pass</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>Packed</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>Fail</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span>Blended</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>Pending</span>
+        </div>
+      </div>
+
+      <!-- Full Data Table -->
+      <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider">
+              <tr>
+                <th class="px-4 py-3">Bag #</th>
+                <th class="px-4 py-3">Type</th>
+                <th class="px-4 py-3">Prod. Date</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3 text-right">Last Updated</th>
+              </tr>
+            </thead>
+            <tbody id="report-table-body" class="divide-y divide-slate-100">
+              <tr>
+                <td colspan="5" class="px-4 py-8 text-center text-slate-400">No data for selected date range.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER: DEVELOPER ATTRIBUTION -->
+  <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4 pb-6 text-center sm:flex sm:items-center sm:justify-between border-t border-slate-200 mt-auto text-xs text-slate-500">
+    <p class="font-medium">© 2026 <strong class="text-slate-700">Adam Cabin</strong> · 6×12 Bag Stock Management</p>
+    <div class="flex items-center justify-center gap-3 mt-2 sm:mt-0">
+      <span>Developed by <strong class="text-slate-800">Osanda Chamikara</strong></span>
+      <a href="https://wa.me/94788034000" target="_blank" rel="noopener" title="WhatsApp: +94 78 803 4000" class="inline-flex items-center gap-1 text-emerald-600 hover:text-emerald-700 font-semibold">
+        <!-- WhatsApp SVG -->
+        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm.029 18.88c-1.161 0-2.305-.292-3.318-.844l-3.677.964.984-3.595c-.607-1.052-.927-2.246-.926-3.468.001-3.825 3.113-6.937 6.937-6.937 1.856.001 3.598.723 4.907 2.034 1.31 1.311 2.031 3.054 2.03 4.908-.001 3.825-3.113 6.938-6.937 6.938z"/>
+        </svg>
+        <span class="hidden sm:inline">+94 78 803 4000</span>
+      </a>
+      <a href="https://github.com/Osadachami123" target="_blank" rel="noopener" title="GitHub: Osadachami123" class="inline-flex items-center gap-1 text-slate-700 hover:text-slate-900 font-semibold">
+        <!-- GitHub SVG -->
+        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+        </svg>
+        <span class="hidden sm:inline">Osadachami123</span>
+      </a>
+    </div>
+  </footer>
+
+  <!-- MOBILE BOTTOM NAVIGATION BAR -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 px-2 py-1.5 flex items-center justify-around shadow-lg" id="mobile-nav">
+    <button data-tab="home" class="mobile-nav-tab flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+      Home
+    </button>
+    <button data-tab="add" class="mobile-nav-tab flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+      Add
+    </button>
+    <button data-tab="lab" class="mobile-nav-tab flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
+      Lab
+    </button>
+    <button data-tab="stock" class="mobile-nav-tab flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+      Stock
+    </button>
+    <button data-tab="report" class="mobile-nav-tab flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+      Report
+    </button>
+  </nav>
+
+  <!-- MODAL: DEVELOPER INFO -->
+  <div id="dev-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Developer Info</h3>
+          <p class="text-xs text-slate-500">Adam Cabin Stock System</p>
+        </div>
+        <button id="btn-close-dev-modal" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400 hover:text-slate-700">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100 text-center space-y-1">
+        <div class="w-12 h-12 rounded-full bg-slate-900 text-white font-extrabold text-lg flex items-center justify-center mx-auto mb-2">OC</div>
+        <p class="text-base font-extrabold text-slate-900">Osanda Chamikara</p>
+        <p class="text-xs text-slate-500">Software Developer</p>
+      </div>
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+          <div class="flex items-center gap-2.5 text-emerald-800">
+            <svg class="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm.029 18.88c-1.161 0-2.305-.292-3.318-.844l-3.677.964.984-3.595c-.607-1.052-.927-2.246-.926-3.468.001-3.825 3.113-6.937 6.937-6.937 1.856.001 3.598.723 4.907 2.034 1.31 1.311 2.031 3.054 2.03 4.908-.001 3.825-3.113 6.938-6.937 6.938z"/>
+            </svg>
+            <span class="text-sm font-bold">+94 78 803 4000</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-copy-whatsapp" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-emerald-700 text-xs font-semibold hover:bg-emerald-100">Copy</button>
+            <a href="https://wa.me/94788034000" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700">Chat</a>
+          </div>
+        </div>
+        <a href="https://github.com/Osadachami123" target="_blank" rel="noopener" class="flex items-center justify-between p-3 rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition-colors">
+          <div class="flex items-center gap-2.5">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+            </svg>
+            <span class="text-sm font-bold">Osadachami123</span>
+          </div>
+          <span class="text-xs text-slate-300">Open Profile →</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SQL SETUP HELPER -->
+  <div id="sql-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Supabase Table Setup SQL</h3>
+          <p class="text-xs text-slate-500">Run this in Supabase Dashboard → SQL Editor</p>
+        </div>
+        <button id="btn-close-sql-modal" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400 hover:text-slate-700">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <pre id="sql-code-block" class="bg-slate-900 text-emerald-300 p-4 rounded-2xl text-xs font-mono overflow-x-auto leading-relaxed">CREATE TABLE public.bags (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  bag_type TEXT NOT NULL DEFAULT '6x12',
+  bag_number INTEGER NOT NULL,
+  production_date DATE NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'pass', 'fail', 'blended', 'packed')),
+  created_at TIMESTAMPTZ DEFAULT now(),
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE INDEX idx_bags_date ON public.bags(production_date);
+CREATE INDEX idx_bags_status ON public.bags(status);
+CREATE INDEX idx_bags_type ON public.bags(bag_type);
+
+ALTER TABLE public.bags ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Allow public read/write" ON public.bags
+  FOR ALL USING (true) WITH CHECK (true);</pre>
+      <div class="flex justify-end gap-2">
+        <button id="btn-copy-sql" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Copy SQL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CUSTOM CONFIRMATION (No native alert/confirm) -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-2xl border border-slate-100 space-y-4">
+      <h3 id="confirm-title" class="text-base font-extrabold text-slate-900">Confirm Action</h3>
+      <p id="confirm-message" class="text-sm text-slate-600">Are you sure?</p>
+      <div class="flex justify-end gap-2">
+        <button id="btn-confirm-cancel" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Cancel</button>
+        <button id="btn-confirm-ok" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2"></div>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    // 1. SUPABASE CONFIGURATION
+    const SUPABASE_URL = 'https://ulzdhnxkbqbhubeeuvyr.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInJlZiI6InVsemRobnhrYnFiaHViZWV1dnlyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgwMzI2NzMsImV4cCI6MjExMzYwODY3M30.XvW8U-JWIBEaR-XlnORlcKaS81hfC53GCIhWgqu0CNA';
+    const ACTIVE_BAG_TYPE = '6x12';
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // 2. APPLICATION STATE
+    const state = {
+      bags: [],
+      activeTab: 'home',
+      keypadValue: '',
+      labFilter: 'pending',
+      labBulkMode: false,
+      labSelectedIds: new Set(),
+      stockSubTab: 'blend', // 'blend' or 'pack'
+      stockShowHistory: false,
+      stockSelectedIds: new Set(),
+      confirmCallback: null,
+      isConnected: false
+    };
+
+    // 3. DATE HELPERS
+    function getFormattedDateOffset(daysOffset = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + daysOffset);
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    const YESTERDAY_DATE = getFormattedDateOffset(-1);
+    const TODAY_DATE = getFormattedDateOffset(0);
+
+    function formatDisplayDate(dateStr) {
+      if (!dateStr) return 'All Dates';
+      const [y, m, d] = dateStr.split('-');
+      const dateObj = new Date(y, m - 1, d);
+      return dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function formatTimeAgo(isoStr) {
+      if (!isoStr) return '';
+      const d = new Date(isoStr);
+      return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    // 4. TOAST & MODAL HELPERS (No alert/confirm)
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-red-600 text-white',
+        info: 'bg-slate-900 text-white',
+        warning: 'bg-amber-500 text-white'
+      };
+      el.className = `toast-animate px-4 py-2.5 rounded-2xl shadow-xl text-xs sm:text-sm font-bold flex items-center gap-2 pointer-events-auto ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 250);
+      }, 2400);
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      state.confirmCallback = onConfirm;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function copyTextFallback(text, successMsg) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg || 'Copied to clipboard!', 'success');
+      } catch (e) {
+        showToast('Failed to copy', 'error');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // 5. STATUS BADGE UI
+    function setConnectionStatus(status, label) {
+      const dot = document.getElementById('status-dot');
+      const text = document.getElementById('status-text');
+      const banner = document.getElementById('sql-banner');
+
+      dot.classList.remove('animate-pulse', 'bg-emerald-500', 'bg-red-500', 'bg-amber-400');
+
+      if (status === 'connected') {
+        state.isConnected = true;
+        dot.classList.add('bg-emerald-500');
+        text.textContent = label || 'Connected';
+        banner.classList.add('hidden');
+      } else if (status === 'missing_table') {
+        state.isConnected = false;
+        dot.classList.add('bg-amber-400');
+        text.textContent = 'Setup Needed';
+        banner.classList.remove('hidden');
+      } else {
+        state.isConnected = false;
+        dot.classList.add('bg-red-500');
+        text.textContent = label || 'Offline / Error';
+      }
+    }
+
+    function getStatusBadgeHTML(status) {
+      const map = {
+        pending: '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Pending</span>',
+        pass: '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Pass · Green</span>',
+        fail: '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-800">Fail · Red</span>',
+        blended: '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800">Blended</span>',
+        packed: '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">Packed</span>'
+      };
+      return map[status] || map.pending;
+    }
+
+    // 6. SUPABASE DATA OPERATIONS
+    async function fetchAllBags(showSpin = false) {
+      const icon = document.getElementById('refresh-icon');
+      if (showSpin) icon.classList.add('animate-spin');
+
+      try {
+        const { data, error } = await supabaseClient
+          .from('bags')
+          .select('*')
+          .eq('bag_type', ACTIVE_BAG_TYPE)
+          .order('created_at', { ascending: false });
+
+        if (error) {
+          if (error.code === '42P01' || (error.message && error.message.includes('does not exist'))) {
+            setConnectionStatus('missing_table', 'Setup Needed');
+          } else {
+            setConnectionStatus('error', 'Error');
+            showToast('DB Error: ' + error.message, 'error');
+          }
+          return;
+        }
+
+        state.bags = data || [];
+        setConnectionStatus('connected', 'Connected');
+        renderAllViews();
+      } catch (err) {
+        setConnectionStatus('error', 'Offline');
+        showToast('Network error connecting to Supabase', 'error');
+      } finally {
+        if (showSpin) setTimeout(() => icon.classList.remove('animate-spin'), 400);
+      }
+    }
+
+    async function addBag(bagNumber, productionDate) {
+      const num = parseInt(bagNumber, 10);
+      if (isNaN(num) || num < 1 || num > 1000) {
+        showToast('Bag number must be between 1 and 1000', 'warning');
+        return false;
+      }
+
+      try {
+        const { data, error } = await supabaseClient
+          .from('bags')
+          .insert([{
+            bag_type: ACTIVE_BAG_TYPE,
+            bag_number: num,
+            production_date: productionDate,
+            status: 'pending'
+          }])
+          .select();
+
+        if (error) {
+          if (error.code === '42P01' || (error.message && error.message.includes('does not exist'))) {
+            setConnectionStatus('missing_table');
+            document.getElementById('sql-modal').classList.remove('hidden');
+          } else {
+            showToast('Save failed: ' + error.message, 'error');
+          }
+          return false;
+        }
+
+        if (data && data[0]) {
+          state.bags.unshift(data[0]);
+        }
+        showToast(`Bag #${num} added!`, 'success');
+        renderAllViews();
+        return true;
+      } catch (err) {
+        showToast('Network error saving bag', 'error');
+        return false;
+      }
+    }
+
+    async function updateBagStatus(ids, newStatus, toastMsg) {
+      const idArray = Array.isArray(ids) ? ids : [ids];
+      if (!idArray.length) return;
+
+      try {
+        const { error } = await supabaseClient
+          .from('bags')
+          .update({ status: newStatus, updated_at: new Date().toISOString() })
+          .in('id', idArray);
+
+        if (error) {
+          showToast('Update failed: ' + error.message, 'error');
+          return;
+        }
+
+        state.bags.forEach(b => {
+          if (idArray.includes(b.id)) {
+            b.status = newStatus;
+            b.updated_at = new Date().toISOString();
+          }
+        });
+
+        state.labSelectedIds.clear();
+        state.stockSelectedIds.clear();
+        showToast(toastMsg || `Updated ${idArray.length} bag(s) to ${newStatus.toUpperCase()}`, 'success');
+        renderAllViews();
+      } catch (err) {
+        showToast('Network error updating status', 'error');
+      }
+    }
+
+    async function deleteBag(id, bagNum) {
+      openConfirmModal(
+        `Delete Bag #${bagNum}?`,
+        'This will permanently remove this bag record from the database.',
+        async () => {
+          try {
+            const { error } = await supabaseClient.from('bags').delete().eq('id', id);
+            if (error) {
+              showToast('Delete failed: ' + error.message, 'error');
+              return;
+            }
+            state.bags = state.bags.filter(b => b.id !== id);
+            showToast(`Bag #${bagNum} deleted`, 'info');
+            renderAllViews();
+          } catch (err) {
+            showToast('Network error deleting bag', 'error');
+          }
+        }
+      );
+    }
+
+    // 7. NAVIGATION / TAB SWITCHING
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+
+      // Toggle views
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+      const activeSec = document.getElementById(`view-${tabName}`);
+      if (activeSec) activeSec.classList.remove('hidden');
+
+      // Desktop nav styles
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.className = 'nav-tab px-3.5 py-2 rounded-lg text-sm font-bold bg-white text-slate-900 shadow-sm transition-all';
+        } else {
+          btn.className = 'nav-tab px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all';
+        }
+      });
+
+      // Mobile nav styles
+      document.querySelectorAll('.mobile-nav-tab').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.className = 'mobile-nav-tab flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold text-slate-900 bg-slate-100';
+        } else {
+          btn.className = 'mobile-nav-tab flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-semibold text-slate-400';
+        }
+      });
+
+      renderAllViews();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openStockSubTab(subTab) {
+      state.stockSubTab = subTab;
+      state.stockShowHistory = false;
+      state.stockSelectedIds.clear();
+      switchTab('stock');
+    }
+
+    // 8. RENDER FUNCTIONS
+    function renderAllViews() {
+      renderOverview();
+      renderAddedForDate();
+      renderLabTagging();
+      renderStockActions();
+      renderDailyReport();
+    }
+
+    function renderOverview() {
+      const counts = { pending: 0, pass: 0, fail: 0, blended: 0, packed: 0 };
+      state.bags.forEach(b => {
+        if (counts[b.status] !== undefined) counts[b.status]++;
+      });
+
+      document.getElementById('kpi-green').textContent = counts.pass;
+      document.getElementById('kpi-red').textContent = counts.fail;
+      document.getElementById('kpi-pending').textContent = counts.pending;
+      document.getElementById('kpi-active-total').textContent = counts.pending + counts.pass + counts.fail;
+      document.getElementById('kpi-packed').textContent = counts.packed;
+      document.getElementById('kpi-blended').textContent = counts.blended;
+
+      // Recent Activity (top 8)
+      const list = document.getElementById('recent-activity-list');
+      const recent = [...state.bags]
+        .sort((a, b) => new Date(b.updated_at || b.created_at) - new Date(a.updated_at || a.created_at))
+        .slice(0, 8);
+
+      if (!recent.length) {
+        list.innerHTML = `<div class="p-8 text-center text-sm text-slate-400">No bags recorded yet. Tap <strong>+ Add Bag</strong> to start!</div>`;
+        return;
+      }
+
+      list.innerHTML = recent.map(b => `
+        <div class="px-4 sm:px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-900 font-extrabold text-sm flex items-center justify-center shrink-0">
+              #${b.bag_number}
+            </div>
+            <div class="min-w-0">
+              <p class="text-sm font-bold text-slate-900 truncate">Bag #${b.bag_number} <span class="text-xs font-medium text-slate-400">· 6×12</span></p>
+              <p class="text-xs text-slate-500">Prod: ${b.production_date} · ${formatTimeAgo(b.updated_at || b.created_at)}</p>
+            </div>
+          </div>
+          <div class="shrink-0 flex items-center gap-2">
+            ${getStatusBadgeHTML(b.status)}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderAddedForDate() {
+      const selectedDate = document.getElementById('add-date-input').value;
+      document.getElementById('added-date-label').textContent = formatDisplayDate(selectedDate);
+
+      const bagsForDate = state.bags.filter(b => b.production_date === selectedDate);
+      document.getElementById('added-count-badge').textContent = `${bagsForDate.length} bag${bagsForDate.length === 1 ? '' : 's'}`;
+
+      const list = document.getElementById('added-bags-list');
+      if (!bagsForDate.length) {
+        list.innerHTML = `<div class="p-8 text-center text-sm text-slate-400">No bags entered for ${formatDisplayDate(selectedDate)} yet.</div>`;
+        return;
+      }
+
+      list.innerHTML = bagsForDate.map(b => `
+        <div class="px-4 sm:px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50">
+          <div class="flex items-center gap-3">
+            <span class="text-lg font-extrabold text-slate-900 w-16">#${b.bag_number}</span>
+            ${getStatusBadgeHTML(b.status)}
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] text-slate-400 hidden sm:inline">${formatTimeAgo(b.created_at)}</span>
+            <button onclick="deleteBag('${b.id}', ${b.bag_number})" title="Delete mistake" class="p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderLabTagging() {
+      const search = document.getElementById('lab-search').value.trim();
+      const dateFilter = document.getElementById('lab-date-filter').value;
+
+      let filtered = state.bags.filter(b => ['pending', 'pass', 'fail'].includes(b.status));
+      if (state.labFilter !== 'all') {
+        filtered = filtered.filter(b => b.status === state.labFilter);
+      }
+      if (dateFilter) {
+        filtered = filtered.filter(b => b.production_date === dateFilter);
+      }
+      if (search) {
+        filtered = filtered.filter(b => String(b.bag_number).includes(search));
+      }
+
+      // Bulk Bar visibility
+      const bulkBar = document.getElementById('lab-bulk-bar');
+      bulkBar.classList.toggle('hidden', !state.labBulkMode);
+      document.getElementById('lab-selected-count').textContent = `${state.labSelectedIds.size} selected`;
+
+      const container = document.getElementById('lab-bags-container');
+      if (!filtered.length) {
+        container.innerHTML = `<div class="col-span-full bg-white border border-slate-200 rounded-2xl p-10 text-center text-sm text-slate-400">No bags matching your filter.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(b => {
+        const isSelected = state.labSelectedIds.has(b.id);
+        return `
+          <div class="bg-white border ${isSelected ? 'border-slate-900 ring-2 ring-slate-900/10' : 'border-slate-200'} rounded-2xl p-4 shadow-sm flex flex-col gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                ${state.labBulkMode ? `
+                  <input type="checkbox" data-lab-check="${b.id}" ${isSelected ? 'checked' : ''} class="w-5 h-5 rounded accent-slate-900 cursor-pointer" />
+                ` : ''}
+                <div>
+                  <div class="text-2xl font-extrabold text-slate-900 leading-none">#${b.bag_number}</div>
+                  <div class="text-xs text-slate-400 mt-1">${b.production_date}</div>
+                </div>
+              </div>
+              ${getStatusBadgeHTML(b.status)}
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 pt-1">
+              <button onclick="updateBagStatus('${b.id}', 'pass', 'Bag #${b.bag_number} marked PASS (Green)')" class="py-2 rounded-xl text-xs font-bold transition-all active:scale-95 ${b.status === 'pass' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200'}">
+                PASS
+              </button>
+              <button onclick="updateBagStatus('${b.id}', 'fail', 'Bag #${b.bag_number} marked FAIL (Red)')" class="py-2 rounded-xl text-xs font-bold transition-all active:scale-95 ${b.status === 'fail' ? 'bg-red-600 text-white shadow-sm' : 'bg-red-50 text-red-700 hover:bg-red-100 border border-red-200'}">
+                FAIL
+              </button>
+              <button onclick="updateBagStatus('${b.id}', 'pending', 'Bag #${b.bag_number} reset to Pending')" class="py-2 rounded-xl text-xs font-bold transition-all active:scale-95 ${b.status === 'pending' ? 'bg-amber-500 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                Reset
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Attach checkbox listeners
+      container.querySelectorAll('[data-lab-check]').forEach(cb => {
+        cb.addEventListener('change', (e) => {
+          const id = e.target.dataset.labCheck;
+          if (e.target.checked) state.labSelectedIds.add(id);
+          else state.labSelectedIds.delete(id);
+          renderLabTagging();
+        });
+      });
+    }
+
+    function renderStockActions() {
+      const isBlend = state.stockSubTab === 'blend';
+      const subBlendBtn = document.getElementById('subtab-blend');
+      const subPackBtn = document.getElementById('subtab-pack');
+      const histBtn = document.getElementById('btn-stock-history-toggle');
+      const execBtn = document.getElementById('btn-stock-execute-bulk');
+      const bulkBar = document.getElementById('stock-bulk-bar');
+
+      if (isBlend) {
+        subBlendBtn.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-bold transition-all bg-red-600 text-white shadow-sm';
+        subPackBtn.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-bold transition-all text-slate-600 hover:text-slate-900';
+      } else {
+        subPackBtn.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-bold transition-all bg-emerald-600 text-white shadow-sm';
+        subBlendBtn.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-bold transition-all text-slate-600 hover:text-slate-900';
+      }
+
+      histBtn.textContent = state.stockShowHistory ? '← Back to Active Stock' : 'Show Recently Processed';
+      bulkBar.classList.toggle('hidden', state.stockShowHistory);
+
+      const targetStatus = state.stockShowHistory
+        ? (isBlend ? 'blended' : 'packed')
+        : (isBlend ? 'fail' : 'pass');
+
+      const search = document.getElementById('stock-search').value.trim();
+      const dateFilter = document.getElementById('stock-date-filter').value;
+
+      let filtered = state.bags.filter(b => b.status === targetStatus);
+      if (dateFilter) filtered = filtered.filter(b => b.production_date === dateFilter);
+      if (search) filtered = filtered.filter(b => String(b.bag_number).includes(search));
+
+      document.getElementById('stock-visible-count').textContent = filtered.length;
+      const selCount = state.stockSelectedIds.size;
+      execBtn.disabled = selCount === 0;
+      execBtn.className = `px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm ${isBlend ? 'bg-red-600 hover:bg-red-700' : 'bg-emerald-600 hover:bg-emerald-700'}`;
+      execBtn.textContent = isBlend ? `Send Selected to Blend (${selCount})` : `Send Selected to Packing (${selCount})`;
+
+      const container = document.getElementById('stock-bags-container');
+      if (!filtered.length) {
+        container.innerHTML = `<div class="col-span-full bg-white border border-slate-200 rounded-2xl p-10 text-center text-sm text-slate-400">
+          ${state.stockShowHistory ? 'No processed bags found.' : (isBlend ? 'No Red (Fail) bags waiting to be blended!' : 'No Green (Pass) bags ready for packing!')}
+        </div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(b => {
+        const isSelected = state.stockSelectedIds.has(b.id);
+        return `
+          <div class="bg-white border ${isSelected ? 'border-slate-900 ring-2 ring-slate-900/10' : 'border-slate-200'} rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              ${!state.stockShowHistory ? `
+                <input type="checkbox" data-stock-check="${b.id}" ${isSelected ? 'checked' : ''} class="w-5 h-5 rounded accent-slate-900 cursor-pointer" />
+              ` : ''}
+              <div>
+                <div class="text-xl font-extrabold text-slate-900">#${b.bag_number}</div>
+                <div class="text-xs text-slate-400">${b.production_date}</div>
+              </div>
+            </div>
+            ${state.stockShowHistory ? `
+              <button onclick="updateBagStatus('${b.id}', '${isBlend ? 'fail' : 'pass'}', 'Bag #${b.bag_number} restored to stock')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+                Undo / Restore
+              </button>
+            ` : `
+              <button onclick="updateBagStatus('${b.id}', '${isBlend ? 'blended' : 'packed'}', 'Bag #${b.bag_number} sent to ${isBlend ? 'Blend' : 'Packing'}')" class="px-3 py-2 rounded-xl text-xs font-bold text-white shadow-sm active:scale-95 transition-all ${isBlend ? 'bg-red-600 hover:bg-red-700' : 'bg-emerald-600 hover:bg-emerald-700'}">
+                ${isBlend ? 'Blend' : 'Pack'}
+              </button>
+            `}
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('[data-stock-check]').forEach(cb => {
+        cb.addEventListener('change', (e) => {
+          const id = e.target.dataset.stockCheck;
+          if (e.target.checked) state.stockSelectedIds.add(id);
+          else state.stockSelectedIds.delete(id);
+          renderStockActions();
+        });
+      });
+    }
+
+    function getReportFilteredBags() {
+      const start = document.getElementById('report-start-date').value;
+      const end = document.getElementById('report-end-date').value;
+      return state.bags.filter(b => {
+        if (start && b.production_date < start) return false;
+        if (end && b.production_date > end) return false;
+        return true;
+      }).sort((a, b) => a.bag_number - b.bag_number);
+    }
+
+    function renderDailyReport() {
+      const bags = getReportFilteredBags();
+      const total = bags.length;
+      const counts = { pending: 0, pass: 0, fail: 0, blended: 0, packed: 0 };
+      bags.forEach(b => { if (counts[b.status] !== undefined) counts[b.status]++; });
+
+      document.getElementById('rep-total').textContent = total;
+      document.getElementById('rep-pending').textContent = counts.pending;
+      document.getElementById('rep-pass').textContent = counts.pass;
+      document.getElementById('rep-fail').textContent = counts.fail;
+      document.getElementById('rep-blended').textContent = counts.blended;
+      document.getElementById('rep-packed').textContent = counts.packed;
+
+      const tested = counts.pass + counts.packed + counts.fail + counts.blended;
+      const passedTotal = counts.pass + counts.packed;
+      document.getElementById('rep-pass-rate').textContent = tested > 0
+        ? `Pass Rate: ${Math.round((passedTotal / tested) * 100)}%`
+        : 'Pass Rate: —';
+
+      const pct = (n) => total > 0 ? `${(n / total) * 100}%` : '0%';
+      document.getElementById('bar-pass').style.width = pct(counts.pass);
+      document.getElementById('bar-packed').style.width = pct(counts.packed);
+      document.getElementById('bar-fail').style.width = pct(counts.fail);
+      document.getElementById('bar-blended').style.width = pct(counts.blended);
+      document.getElementById('bar-pending').style.width = pct(counts.pending);
+
+      const tbody = document.getElementById('report-table-body');
+      if (!bags.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">No bags recorded for the selected date range.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = bags.map(b => `
+        <tr class="hover:bg-slate-50 transition-colors">
+          <td class="px-4 py-3 font-extrabold text-slate-900">#${b.bag_number}</td>
+          <td class="px-4 py-3 text-slate-600 font-medium">6×12</td>
+          <td class="px-4 py-3 text-slate-600">${b.production_date}</td>
+          <td class="px-4 py-3">${getStatusBadgeHTML(b.status)}</td>
+          <td class="px-4 py-3 text-right text-xs text-slate-400">${formatTimeAgo(b.updated_at || b.created_at)}</td>
+        </tr>
+      `).join('');
+    }
+
+    // 9. PDF EXPORT (jsPDF + AutoTable)
+    function exportReportPDF() {
+      const bags = getReportFilteredBags();
+      const start = document.getElementById('report-start-date').value;
+      const end = document.getElementById('report-end-date').value;
+      const dateLabel = start === end ? start : `${start} to ${end}`;
+
+      if (!bags.length) {
+        showToast('No bags to export for this date range', 'warning');
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+
+      // Header
+      doc.setFillColor(15, 23, 42);
+      doc.rect(0, 0, 210, 28, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(18);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Adam Cabin — 6×12 Daily Bag Report', 14, 13);
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'normal');
+      doc.text(`Production Date: ${dateLabel}   |   Generated: ${new Date().toLocaleString()}`, 14, 21);
+
+      // Summary counts
+      const counts = { pending: 0, pass: 0, fail: 0, blended: 0, packed: 0 };
+      bags.forEach(b => { if (counts[b.status] !== undefined) counts[b.status]++; });
+
+      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(11);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Summary', 14, 38);
+
+      doc.autoTable({
+        startY: 42,
+        head: [['Total Produced', 'Pending', 'Pass (Green)', 'Fail (Red)', 'Blended', 'Packed']],
+        body: [[bags.length, counts.pending, counts.pass, counts.fail, counts.blended, counts.packed]],
+        theme: 'grid',
+        headStyles: { fillColor: [30, 41, 59], halign: 'center' },
+        bodyStyles: { halign: 'center', fontStyle: 'bold', fontSize: 11 }
+      });
+
+      // Itemized table
+      doc.setFontSize(11);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Itemized Bag List', 14, doc.lastAutoTable.finalY + 12);
+
+      doc.autoTable({
+        startY: doc.lastAutoTable.finalY + 16,
+        head: [['Bag #', 'Type', 'Production Date', 'Status', 'Last Updated']],
+        body: bags.map(b => [
+          `#${b.bag_number}`,
+          b.bag_type,
+          b.production_date,
+          b.status.toUpperCase(),
+          new Date(b.updated_at || b.created_at).toLocaleString()
+        ]),
+        theme: 'striped',
+        headStyles: { fillColor: [15, 23, 42] },
+        styles: { fontSize: 9 }
+      });
+
+      // Footer
+      const pageCount = doc.internal.getNumberOfPages();
+      for (let i = 1; i <= pageCount; i++) {
+        doc.setPage(i);
+        doc.setFontSize(8);
+        doc.setTextColor(120);
+        doc.text(`Adam Cabin Stock Management  ·  Developed by Osanda Chamikara (+94 78 803 4000)  ·  Page ${i} of ${pageCount}`, 14, 290);
+      }
+
+      doc.save(`AdamCabin_6x12_Report_${start}.pdf`);
+      showToast('PDF Report downloaded!', 'success');
+    }
+
+    // 10. KEYPAD LOGIC
+    function updateKeypadDisplay() {
+      document.getElementById('bag-number-display').value = state.keypadValue;
+    }
+
+    function handleKeypadInput(key) {
+      if (key === 'C') {
+        state.keypadValue = '';
+      } else if (key === 'BS') {
+        state.keypadValue = state.keypadValue.slice(0, -1);
+      } else {
+        const next = state.keypadValue + key;
+        const num = parseInt(next, 10);
+        if (next.length <= 4 && num <= 1000 && !(state.keypadValue === '' && key === '0')) {
+          state.keypadValue = next;
+        }
+      }
+      updateKeypadDisplay();
+    }
+
+    async function submitKeypadBag() {
+      if (!state.keypadValue) {
+        showToast('Enter a bag number first', 'warning');
+        return;
+      }
+      const prodDate = document.getElementById('add-date-input').value;
+      const ok = await addBag(state.keypadValue, prodDate);
+      if (ok) {
+        state.keypadValue = '';
+        updateKeypadDisplay();
+      }
+    }
+
+    // 11. EVENT LISTENERS & INITIALIZATION
+    document.addEventListener('DOMContentLoaded', () => {
+      // Set default dates
+      document.getElementById('overview-date-label').textContent = `Today: ${formatDisplayDate(TODAY_DATE)}`;
+      document.getElementById('add-date-input').value = YESTERDAY_DATE;
+      document.getElementById('lab-date-filter').value = '';
+      document.getElementById('stock-date-filter').value = '';
+      document.getElementById('report-start-date').value = YESTERDAY_DATE;
+      document.getElementById('report-end-date').value = YESTERDAY_DATE;
+
+      // Navigation clicks
+      document.querySelectorAll('.nav-tab, .mobile-nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Header buttons
+      document.getElementById('btn-refresh').addEventListener('click', () => fetchAllBags(true));
+      document.getElementById('btn-status-info').addEventListener('click', () => {
+        if (!state.isConnected) document.getElementById('sql-modal').classList.remove('hidden');
+        else showToast('Connected to Supabase database', 'success');
+      });
+
+      // Developer Info Modal
+      document.getElementById('btn-dev-info').addEventListener('click', () => document.getElementById('dev-modal').classList.remove('hidden'));
+      document.getElementById('btn-close-dev-modal').addEventListener('click', () => document.getElementById('dev-modal').classList.add('hidden'));
+      document.getElementById('btn-copy-whatsapp').addEventListener('click', () => copyTextFallback('+94788034000', 'WhatsApp number copied!'));
+
+      // SQL Modal
+      document.getElementById('btn-open-sql-modal').addEventListener('click', () => document.getElementById('sql-modal').classList.remove('hidden'));
+      document.getElementById('btn-close-sql-modal').addEventListener('click', () => document.getElementById('sql-modal').classList.add('hidden'));
+      document.getElementById('btn-copy-sql').addEventListener('click', () => {
+        copyTextFallback(document.getElementById('sql-code-block').textContent, 'SQL copied to clipboard!');
+      });
+
+      // Confirm Modal
+      document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
+        document.getElementById('confirm-modal').classList.add('hidden');
+        state.confirmCallback = null;
+      });
+      document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+        document.getElementById('confirm-modal').classList.add('hidden');
+        if (state.confirmCallback) state.confirmCallback();
+        state.confirmCallback = null;
+      });
+
+      // Keypad clicks
+      document.querySelectorAll('[data-key]').forEach(btn => {
+        btn.addEventListener('click', () => handleKeypadInput(btn.dataset.key));
+      });
+      document.getElementById('btn-submit-bag').addEventListener('click', submitKeypadBag);
+      document.getElementById('add-date-input').addEventListener('change', renderAddedForDate);
+
+      // Physical PC Keyboard support on Add Bags tab
+      document.addEventListener('keydown', (e) => {
+        if (state.activeTab !== 'add') return;
+        const activeTag = document.activeElement.tagName;
+        if (activeTag === 'INPUT' && document.activeElement.id !== 'bag-number-display') return;
+
+        if (e.key >= '0' && e.key <= '9') {
+          handleKeypadInput(e.key);
+        } else if (e.key === 'Backspace') {
+          e.preventDefault();
+          handleKeypadInput('BS');
+        } else if (e.key === 'Escape' || e.key.toLowerCase() === 'c') {
+          handleKeypadInput('C');
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          submitKeypadBag();
+        }
+      });
+
+      // Lab Tab listeners
+      document.getElementById('lab-search').addEventListener('input', renderLabTagging);
+      document.getElementById('lab-date-filter').addEventListener('change', renderLabTagging);
+      document.getElementById('btn-lab-all-dates').addEventListener('click', () => {
+        document.getElementById('lab-date-filter').value = '';
+        renderLabTagging();
+      });
+
+      document.querySelectorAll('.lab-filter-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          state.labFilter = pill.dataset.labFilter;
+          state.labSelectedIds.clear();
+          document.querySelectorAll('.lab-filter-pill').forEach(p => {
+            p.className = 'lab-filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200';
+          });
+          const activeStyles = {
+            pending: 'bg-amber-500 text-white shadow-sm',
+            pass: 'bg-emerald-600 text-white shadow-sm',
+            fail: 'bg-red-600 text-white shadow-sm',
+            all: 'bg-slate-900 text-white shadow-sm'
+          };
+          pill.className = `lab-filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${activeStyles[state.labFilter]}`;
+          renderLabTagging();
+        });
+      });
+
+      document.getElementById('btn-lab-bulk-toggle').addEventListener('click', () => {
+        state.labBulkMode = !state.labBulkMode;
+        state.labSelectedIds.clear();
+        document.getElementById('btn-lab-bulk-toggle').textContent = state.labBulkMode ? 'Exit Bulk Mode' : 'Bulk Select Mode';
+        renderLabTagging();
+      });
+
+      document.getElementById('lab-select-all').addEventListener('change', (e) => {
+        if (e.target.checked) {
+          document.querySelectorAll('[data-lab-check]').forEach(cb => state.labSelectedIds.add(cb.dataset.labCheck));
+        } else {
+          state.labSelectedIds.clear();
+        }
+        renderLabTagging();
+      });
+
+      document.getElementById('btn-lab-bulk-pass').addEventListener('click', () => {
+        if (state.labSelectedIds.size === 0) return showToast('Select at least one bag', 'warning');
+        updateBagStatus([...state.labSelectedIds], 'pass');
+      });
+      document.getElementById('btn-lab-bulk-fail').addEventListener('click', () => {
+        if (state.labSelectedIds.size === 0) return showToast('Select at least one bag', 'warning');
+        updateBagStatus([...state.labSelectedIds], 'fail');
+      });
+
+      // Stock Actions (Blend / Pack) listeners
+      document.getElementById('subtab-blend').addEventListener('click', () => {
+        state.stockSubTab = 'blend';
+        state.stockShowHistory = false;
+        state.stockSelectedIds.clear();
+        renderStockActions();
+      });
+      document.getElementById('subtab-pack').addEventListener('click', () => {
+        state.stockSubTab = 'pack';
+        state.stockShowHistory = false;
+        state.stockSelectedIds.clear();
+        renderStockActions();
+      });
+      document.getElementById('btn-stock-history-toggle').addEventListener('click', () => {
+        state.stockShowHistory = !state.stockShowHistory;
+        state.stockSelectedIds.clear();
+        renderStockActions();
+      });
+      document.getElementById('stock-search').addEventListener('input', renderStockActions);
+      document.getElementById('stock-date-filter').addEventListener('change', renderStockActions);
+      document.getElementById('btn-stock-all-dates').addEventListener('click', () => {
+        document.getElementById('stock-date-filter').value = '';
+        renderStockActions();
+      });
+      document.getElementById('stock-select-all').addEventListener('change', (e) => {
+        if (e.target.checked) {
+          document.querySelectorAll('[data-stock-check]').forEach(cb => state.stockSelectedIds.add(cb.dataset.stockCheck));
+        } else {
+          state.stockSelectedIds.clear();
+        }
+        renderStockActions();
+      });
+      document.getElementById('btn-stock-execute-bulk').addEventListener('click', () => {
+        if (state.stockSelectedIds.size === 0) return;
+        const target = state.stockSubTab === 'blend' ? 'blended' : 'packed';
+        updateBagStatus(
+          [...state.stockSelectedIds],
+          target,
+          `${state.stockSelectedIds.size} bag(s) sent to ${state.stockSubTab === 'blend' ? 'Blend' : 'Packing'}!`
+        );
+      });
+
+      // Report listeners
+      document.getElementById('report-start-date').addEventListener('change', renderDailyReport);
+      document.getElementById('report-end-date').addEventListener('change', renderDailyReport);
+      document.getElementById('btn-download-pdf').addEventListener('click', exportReportPDF);
+
+      // Start on Overview tab & fetch data from Supabase
+      switchTab('home');
+      fetchAllBags();
+    });
+  </script>
+</body>
+</html>
