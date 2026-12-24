@@ -447,37 +447,17 @@
           </button>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="relative">
-            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-            <input type="text" id="stock-search" placeholder="Search Bag #" class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white" />
-          </div>
-          <input type="date" id="stock-date-filter" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white" />
-          <button id="btn-stock-all-dates" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition-colors">
-            Show All Dates
-          </button>
-        </div>
-
-        <!-- Bulk Action Bar -->
-        <div id="stock-bulk-bar" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-          <label class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700 cursor-pointer">
-            <input type="checkbox" id="stock-select-all" class="w-4 h-4 rounded accent-slate-900" />
-            Select All Visible (<span id="stock-visible-count">0</span>)
-          </label>
-          <button id="btn-stock-execute-bulk" disabled class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-red-600 hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm">
-            Send Selected to Blend (0)
-          </button>
-        </div>
+        <input type="text" inputmode="numeric" id="stock-search" placeholder="🔍 Search bag number" aria-label="Search bag number" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-base font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900" />
       </div>
 
-      <div id="order-panel" class="hidden bg-white border-2 border-indigo-200 rounded-2xl p-4 space-y-3">
-        <label class="flex items-center justify-between text-base font-extrabold cursor-pointer">Order mode<input type="checkbox" id="order-on" class="w-7 h-7 accent-indigo-600"></label>
-        <div id="order-fields" class="space-y-3">
-          <div class="grid grid-cols-2 gap-3 text-xs font-semibold text-slate-500">
-            <label>Order number<input id="order-no" class="mt-1 w-full px-3 py-3 rounded-xl border border-slate-300 text-base font-bold text-slate-900"></label>
-            <label>Bags per order<input id="order-size" type="number" inputmode="numeric" min="1" class="mt-1 w-full px-3 py-3 rounded-xl border border-slate-300 text-base font-bold text-slate-900"></label>
+      <div id="order-panel" class="hidden bg-white border border-indigo-200 rounded-xl px-3 py-2 space-y-1.5">
+        <label class="flex items-center justify-between text-sm font-bold cursor-pointer">Order mode<input type="checkbox" id="order-on" class="w-6 h-6 accent-indigo-600"></label>
+        <div id="order-fields">
+          <div class="flex items-center gap-2 text-xs font-semibold text-slate-500">
+            <span>Order</span><input id="order-no" aria-label="Order number" class="w-full min-w-0 px-2 py-1.5 rounded-lg border border-slate-300 text-base font-bold text-slate-900">
+            <span>Bags</span><input id="order-size" type="number" inputmode="numeric" min="1" aria-label="Bags per order" class="w-20 px-2 py-1.5 rounded-lg border border-slate-300 text-base font-bold text-slate-900">
           </div>
-          <p id="order-progress" class="text-sm font-bold text-indigo-700"></p>
+          <p id="order-progress" class="text-xs font-bold text-indigo-700 mt-1"></p>
         </div>
       </div>
 
@@ -487,7 +467,11 @@
           No bags in this list.
         </div>
       </div>
-    </section>
+    <div id="stock-bulk-bar" class="hidden sticky bottom-20 md:bottom-4 z-20 order-last">
+        <button id="btn-stock-execute-bulk" class="w-full py-4 rounded-2xl text-base font-extrabold text-white shadow-xl"></button>
+      </div>
+
+      </section>
 
     <section id="view-orders" class="view-section hidden space-y-3">
       <h2 class="text-xl font-extrabold">Orders</h2>
@@ -503,12 +487,7 @@
             <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Daily Report</h2>
             <p class="text-xs sm:text-sm text-slate-500">Adam Cabin — 6×12 Bag Production &amp; Quality Summary</p>
           </div>
-          <button id="btn-download-pdf" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold shadow-sm transition-all active:scale-95">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-            Download PDF Report
-          </button>
+          
         </div>
 
         <!-- Date Range Controls -->
@@ -581,20 +560,24 @@
             <thead class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider">
               <tr>
                 <th class="px-4 py-3">Bag #</th>
-                <th class="px-4 py-3">Type</th>
-                <th class="px-4 py-3">Prod. Date</th>
-                <th class="px-4 py-3">Status</th>
-                <th class="px-4 py-3 text-right">Last Updated</th>
+                <th class="px-4 py-3">Date</th>
+                <th class="px-4 py-3 text-right">Result</th>
               </tr>
             </thead>
             <tbody id="report-table-body" class="divide-y divide-slate-100">
               <tr>
-                <td colspan="5" class="px-4 py-8 text-center text-slate-400">No data for selected date range.</td>
+                <td colspan="3" class="px-4 py-8 text-center text-slate-400">No data for selected date range.</td>
               </tr>
             </tbody>
           </table>
         </div>
       </div>
+      <button id="btn-download-pdf" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold shadow-sm transition-all active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            Download PDF Report
+          </button>
     </section>
 
   </main>
@@ -1322,17 +1305,14 @@ CREATE POLICY "Allow public read/write" ON public.bags
         : (isBlend ? 'fail' : 'pass');
 
       const search = document.getElementById('stock-search').value.trim();
-      const dateFilter = document.getElementById('stock-date-filter').value;
 
       let filtered = state.bags.filter(b => b.status === targetStatus);
-      if (dateFilter) filtered = filtered.filter(b => b.production_date === dateFilter);
       if (search) filtered = filtered.filter(b => String(b.bag_number).includes(search));
 
-      document.getElementById('stock-visible-count').textContent = filtered.length;
       const selCount = state.stockSelectedIds.size;
-      execBtn.disabled = selCount === 0;
-      execBtn.className = `px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm ${isBlend ? 'bg-red-600 hover:bg-red-700' : 'bg-emerald-600 hover:bg-emerald-700'}`;
-      execBtn.textContent = isBlend ? `Send Selected to Blend (${selCount})` : `Send Selected to Packing (${selCount})`;
+      bulkBar.classList.toggle('hidden', state.stockShowHistory || selCount === 0);
+      execBtn.className = `w-full py-4 rounded-2xl text-base font-extrabold text-white shadow-xl ${isBlend ? 'bg-red-600 hover:bg-red-700' : 'bg-emerald-600 hover:bg-emerald-700'}`;
+      execBtn.textContent = isBlend ? `Blend ${selCount} bags` : `Send ${selCount} to Packing`;
 
       const container = document.getElementById('stock-bags-container');
       if (!filtered.length) {
@@ -1343,29 +1323,14 @@ CREATE POLICY "Allow public read/write" ON public.bags
       }
 
       container.innerHTML = filtered.map(b => {
-        const isSelected = state.stockSelectedIds.has(b.id);
+        const on = state.stockSelectedIds.has(b.id);
         return `
-          <div class="bg-white border ${isSelected ? 'border-slate-900 ring-2 ring-slate-900/10' : 'border-slate-200'} rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-              ${!state.stockShowHistory ? `
-                <input type="checkbox" data-stock-check="${b.id}" ${isSelected ? 'checked' : ''} class="w-5 h-5 rounded accent-slate-900 cursor-pointer" />
-              ` : ''}
-              <div>
-                <div class="text-xl font-extrabold text-slate-900">#${b.bag_number}</div>
-                <div class="text-xs text-slate-400">${b.production_date}</div>
-              </div>
-            </div>
-            ${state.stockShowHistory ? `
-              <button onclick="updateBagStatus('${b.id}', '${isBlend ? 'fail' : 'pass'}', 'Bag #${b.bag_number} restored to stock')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
-                Undo / Restore
-              </button>
-            ` : `
-              <button onclick="updateBagStatus('${b.id}', '${isBlend ? 'blended' : 'packed'}', 'Bag #${b.bag_number} sent to ${isBlend ? 'Blend' : 'Packing'}')" class="px-3 py-2 rounded-xl text-xs font-bold text-white shadow-sm active:scale-95 transition-all ${isBlend ? 'bg-red-600 hover:bg-red-700' : 'bg-emerald-600 hover:bg-emerald-700'}">
-                ${isBlend ? 'Blend' : 'Pack'}
-              </button>
-            `}
-          </div>
-        `;
+          <label class="bg-white border ${on ? 'border-slate-900 ring-2 ring-slate-900' : 'border-slate-200'} rounded-xl px-4 py-3 shadow-sm flex items-center gap-3 cursor-pointer">
+            ${state.stockShowHistory ? '' : `<input type="checkbox" data-stock-check="${b.id}" ${on ? 'checked' : ''} class="w-6 h-6 accent-slate-900" />`}
+            <span class="text-xl font-extrabold">#${b.bag_number}</span>
+            <span class="ml-auto text-xs text-slate-400">${b.production_date}</span>
+            ${state.stockShowHistory ? `<button onclick="updateBagStatus('${b.id}', '${isBlend ? 'fail' : 'pass'}', 'Bag #${b.bag_number} restored')" class="px-3 py-2 rounded-lg bg-slate-100 text-xs font-bold">Undo</button>` : ''}
+          </label>`;
       }).join('');
 
       container.querySelectorAll('[data-stock-check]').forEach(cb => {
@@ -1386,6 +1351,10 @@ CREATE POLICY "Allow public read/write" ON public.bags
         if (end && b.production_date > end) return false;
         return true;
       }).sort((a, b) => a.bag_number - b.bag_number);
+    }
+
+    function resultOf(status) {
+      return ['pass', 'packed'].includes(status) ? 'PASS' : ['fail', 'blended'].includes(status) ? 'FAIL' : 'PENDING';
     }
 
     function renderDailyReport() {
@@ -1416,17 +1385,20 @@ CREATE POLICY "Allow public read/write" ON public.bags
 
       const tbody = document.getElementById('report-table-body');
       if (!bags.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">No bags recorded for the selected date range.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="3" class="px-4 py-8 text-center text-slate-400">No bags recorded for the selected date range.</td></tr>`;
         return;
       }
 
+      const badge = b => {
+        const r = resultOf(b.status);
+        const c = r === 'PASS' ? 'bg-emerald-100 text-emerald-800' : r === 'FAIL' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800';
+        return `<span class="inline-block min-w-[5rem] text-center px-3 py-1 rounded-full text-xs font-extrabold ${c}">${r}</span>`;
+      };
       tbody.innerHTML = bags.map(b => `
         <tr class="hover:bg-slate-50 transition-colors">
           <td class="px-4 py-3 font-extrabold text-slate-900">#${b.bag_number}</td>
-          <td class="px-4 py-3 text-slate-600 font-medium">6×12</td>
           <td class="px-4 py-3 text-slate-600">${b.production_date}</td>
-          <td class="px-4 py-3">${getStatusBadgeHTML(b.status)}</td>
-          <td class="px-4 py-3 text-right text-xs text-slate-400">${formatTimeAgo(b.updated_at || b.created_at)}</td>
+          <td class="px-4 py-3 text-right">${badge(b)}</td>
         </tr>
       `).join('');
     }
@@ -1482,14 +1454,8 @@ CREATE POLICY "Allow public read/write" ON public.bags
 
       doc.autoTable({
         startY: doc.lastAutoTable.finalY + 16,
-        head: [['Bag #', 'Type', 'Production Date', 'Status', 'Last Updated']],
-        body: bags.map(b => [
-          `#${b.bag_number}`,
-          b.bag_type,
-          b.production_date,
-          b.status.toUpperCase(),
-          new Date(b.updated_at || b.created_at).toLocaleString()
-        ]),
+        head: [['Bag #', 'Production Date', 'Result']],
+        body: bags.map(b => [`#${b.bag_number}`, b.production_date, resultOf(b.status)]),
         theme: 'striped',
         headStyles: { fillColor: [15, 23, 42] },
         styles: { fontSize: 9 }
@@ -1546,7 +1512,6 @@ CREATE POLICY "Allow public read/write" ON public.bags
       // Set default dates
       document.getElementById('overview-date-label').textContent = `Today: ${formatDisplayDate(TODAY_DATE)}`;
       document.getElementById('add-date-input').value = YESTERDAY_DATE;
-      document.getElementById('stock-date-filter').value = '';
       document.getElementById('report-start-date').value = YESTERDAY_DATE;
       document.getElementById('report-end-date').value = YESTERDAY_DATE;
 
@@ -1678,19 +1643,6 @@ CREATE POLICY "Allow public read/write" ON public.bags
         renderStockActions();
       });
       document.getElementById('stock-search').addEventListener('input', renderStockActions);
-      document.getElementById('stock-date-filter').addEventListener('change', renderStockActions);
-      document.getElementById('btn-stock-all-dates').addEventListener('click', () => {
-        document.getElementById('stock-date-filter').value = '';
-        renderStockActions();
-      });
-      document.getElementById('stock-select-all').addEventListener('change', (e) => {
-        if (e.target.checked) {
-          document.querySelectorAll('[data-stock-check]').forEach(cb => state.stockSelectedIds.add(cb.dataset.stockCheck));
-        } else {
-          state.stockSelectedIds.clear();
-        }
-        renderStockActions();
-      });
       document.getElementById('btn-stock-execute-bulk').addEventListener('click', () => {
         if (state.stockSelectedIds.size === 0) return;
         const target = state.stockSubTab === 'blend' ? 'blended' : 'packed';
