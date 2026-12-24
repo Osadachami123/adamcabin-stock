@@ -658,20 +658,20 @@
     <p class="font-medium">© 2026 <strong class="text-slate-700">Adam Cabin</strong> · 6×12 Bag Stock Management</p>
     <div class="flex items-center justify-center gap-3 mt-2 sm:mt-0">
       <span>Developed by <strong class="text-slate-800">Osanda Chamikara</strong></span>
-      <a href="https://wa.me/94788034000" target="_blank" rel="noopener" title="WhatsApp: +94 78 803 4000" class="inline-flex items-center gap-1 text-emerald-600 hover:text-emerald-700 font-semibold">
+      <button type="button" onclick="copyTextFallback('+94788034000', 'WhatsApp number copied!')" title="Copy WhatsApp: +94 78 803 4000" class="inline-flex items-center gap-1 text-emerald-600 hover:text-emerald-700 font-semibold">
         <!-- WhatsApp SVG -->
         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
           <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm.029 18.88c-1.161 0-2.305-.292-3.318-.844l-3.677.964.984-3.595c-.607-1.052-.927-2.246-.926-3.468.001-3.825 3.113-6.937 6.937-6.937 1.856.001 3.598.723 4.907 2.034 1.31 1.311 2.031 3.054 2.03 4.908-.001 3.825-3.113 6.938-6.937 6.938z"/>
         </svg>
         <span class="hidden sm:inline">+94 78 803 4000</span>
-      </a>
-      <a href="https://github.com/Osadachami123" target="_blank" rel="noopener" title="GitHub: Osadachami123" class="inline-flex items-center gap-1 text-slate-700 hover:text-slate-900 font-semibold">
+      </button>
+      <button type="button" onclick="copyTextFallback('@Osadachami123', 'GitHub username copied!')" title="Copy GitHub: @Osadachami123" class="inline-flex items-center gap-1 text-slate-700 hover:text-slate-900 font-semibold">
         <!-- GitHub SVG -->
         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
           <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
         </svg>
-        <span class="hidden sm:inline">Osadachami123</span>
-      </a>
+        <span class="hidden sm:inline">@Osadachami123</span>
+      </button>
     </div>
   </footer>
 
@@ -725,19 +725,84 @@
             <span class="text-sm font-bold">+94 78 803 4000</span>
           </div>
           <div class="flex items-center gap-1.5">
-            <button id="btn-copy-whatsapp" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-emerald-700 text-xs font-semibold hover:bg-emerald-100">Copy</button>
-            <a href="https://wa.me/94788034000" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700">Chat</a>
+            <button id="btn-copy-whatsapp" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700">Copy</button>
           </div>
         </div>
-        <a href="https://github.com/Osadachami123" target="_blank" rel="noopener" class="flex items-center justify-between p-3 rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition-colors">
+        <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-900 text-white">
           <div class="flex items-center gap-2.5">
-            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+            <svg class="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 24 24">
               <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
             </svg>
-            <span class="text-sm font-bold">Osadachami123</span>
+            <span class="text-sm font-bold">@Osadachami123</span>
           </div>
-          <span class="text-xs text-slate-300">Open Profile →</span>
-        </a>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-copy-github" class="px-2.5 py-1 rounded-lg bg-white text-slate-900 text-xs font-semibold hover:bg-slate-100">Copy</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: DB CONNECTION & SQL SETUP -->
+  <div id="sql-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border border-slate-100 space-y-5">
+      <div class="flex items-start justify-between">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">DB Connection &amp; SQL Setup</h3>
+          <p class="text-xs text-slate-500">Manage Supabase credentials &amp; database schema</p>
+        </div>
+        <button id="btn-close-sql-modal" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400 hover:text-slate-700">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Current Error Diagnostic Box -->
+      <div id="db-error-box" class="hidden p-3.5 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium break-words"></div>
+
+      <!-- Custom Supabase Credentials Form (Saved in localStorage) -->
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Supabase Credentials</h4>
+          <button type="button" id="btn-reset-credentials" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800">Reset to Default</button>
+        </div>
+        <div>
+          <label for="input-supabase-url" class="block text-[11px] font-semibold text-slate-500 mb-1">Project URL</label>
+          <input type="text" id="input-supabase-url" placeholder="https://your-project.supabase.co" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        </div>
+        <div>
+          <label for="input-supabase-key" class="block text-[11px] font-semibold text-slate-500 mb-1">Anon / Public API Key</label>
+          <textarea id="input-supabase-key" rows="3" placeholder="eyJhbGciOi..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-[11px] font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"></textarea>
+        </div>
+        <button type="button" id="btn-test-save-credentials" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors">
+          Test &amp; Save Connection
+        </button>
+      </div>
+
+      <!-- SQL Setup Section -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Supabase Table Setup SQL</h4>
+          <button id="btn-copy-sql" class="px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Copy SQL</button>
+        </div>
+        <pre id="sql-code-block" class="bg-slate-900 text-emerald-300 p-4 rounded-2xl text-[11px] font-mono overflow-x-auto leading-relaxed">CREATE TABLE IF NOT EXISTS public.bags (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  bag_type TEXT NOT NULL DEFAULT '6x12',
+  bag_number INTEGER NOT NULL,
+  production_date DATE NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'pass', 'fail', 'blended', 'packed')),
+  created_at TIMESTAMPTZ DEFAULT now(),
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_bags_date ON public.bags(production_date);
+CREATE INDEX IF NOT EXISTS idx_bags_status ON public.bags(status);
+CREATE INDEX IF NOT EXISTS idx_bags_type ON public.bags(bag_type);
+
+ALTER TABLE public.bags ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Allow public read/write" ON public.bags;
+CREATE POLICY "Allow public read/write" ON public.bags
+  FOR ALL USING (true) WITH CHECK (true);</pre>
       </div>
     </div>
   </div>
@@ -771,9 +836,9 @@ CREATE INDEX idx_bags_type ON public.bags(bag_type);
 ALTER TABLE public.bags ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Allow public read/write" ON public.bags
+  DROP POLICY IF EXISTS "Allow public read/write" ON public.bags;
+CREATE POLICY "Allow public read/write" ON public.bags
   FOR ALL USING (true) WITH CHECK (true);</pre>
-      <div class="flex justify-end gap-2">
-        <button id="btn-copy-sql" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Copy SQL</button>
       </div>
     </div>
   </div>
@@ -795,12 +860,24 @@ CREATE POLICY "Allow public read/write" ON public.bags
 
   <!-- ==================== APPLICATION LOGIC ==================== -->
   <script>
-    // 1. SUPABASE CONFIGURATION
-    const SUPABASE_URL = 'https://ulzdhnxkbqbhubeeuvyr.supabase.co';
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInJlZiI6InVsemRobnhrYnFiaHViZWV1dnlyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgwMzI2NzMsImV4cCI6MjExMzYwODY3M30.XvW8U-JWIBEaR-XlnORlcKaS81hfC53GCIhWgqu0CNA';
+    // 1. SUPABASE CONFIGURATION & SANITIZATION
+    const DEFAULT_SUPABASE_URL = 'https://ulzdhnxkbqbhubeeuvyr.supabase.co';
+    const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVsemRobnhrYnFiaHViZWV1dnlyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgwMzI2NzMsImV4cCI6MjExMzYwODY3M30.XvW8U-JWIBEaR-XlnORlcKaS81hfC53GCIhWgqu0CNA';
     const ACTIVE_BAG_TYPE = '6x12';
 
-    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    function normalizeSupabaseUrl(raw) {
+      return (raw || '').trim().replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
+    }
+
+    let currentSupabaseUrl = normalizeSupabaseUrl(localStorage.getItem('adamcabin_sb_url') || DEFAULT_SUPABASE_URL);
+    let currentSupabaseKey = (localStorage.getItem('adamcabin_sb_key') || DEFAULT_SUPABASE_ANON_KEY).trim();
+    let supabaseClient = window.supabase.createClient(currentSupabaseUrl, currentSupabaseKey);
+
+    function reinitSupabaseClient(url, key) {
+      currentSupabaseUrl = normalizeSupabaseUrl(url);
+      currentSupabaseKey = (key || '').trim();
+      supabaseClient = window.supabase.createClient(currentSupabaseUrl, currentSupabaseKey);
+    }
 
     // 2. APPLICATION STATE
     const state = {
@@ -814,7 +891,8 @@ CREATE POLICY "Allow public read/write" ON public.bags
       stockShowHistory: false,
       stockSelectedIds: new Set(),
       confirmCallback: null,
-      isConnected: false
+      isConnected: false,
+      lastError: ''
     };
 
     // 3. DATE HELPERS
@@ -887,11 +965,13 @@ CREATE POLICY "Allow public read/write" ON public.bags
     }
 
     // 5. STATUS BADGE UI
-    function setConnectionStatus(status, label) {
+    function setConnectionStatus(status, label, errorDetail = '') {
       const dot = document.getElementById('status-dot');
       const text = document.getElementById('status-text');
       const banner = document.getElementById('sql-banner');
+      const errorBox = document.getElementById('db-error-box');
 
+      state.lastError = errorDetail || '';
       dot.classList.remove('animate-pulse', 'bg-emerald-500', 'bg-red-500', 'bg-amber-400');
 
       if (status === 'connected') {
@@ -899,16 +979,27 @@ CREATE POLICY "Allow public read/write" ON public.bags
         dot.classList.add('bg-emerald-500');
         text.textContent = label || 'Connected';
         banner.classList.add('hidden');
+        errorBox.classList.add('hidden');
       } else if (status === 'missing_table') {
         state.isConnected = false;
         dot.classList.add('bg-amber-400');
-        text.textContent = 'Setup Needed';
+        text.textContent = label || 'Table Missing';
         banner.classList.remove('hidden');
+        errorBox.textContent = errorDetail || 'The table "public.bags" does not exist in your Supabase project yet. Copy and run the SQL below in Supabase SQL Editor.';
+        errorBox.classList.remove('hidden');
       } else {
         state.isConnected = false;
         dot.classList.add('bg-red-500');
         text.textContent = label || 'Offline / Error';
+        errorBox.textContent = errorDetail || 'Failed to connect to Supabase.';
+        errorBox.classList.remove('hidden');
       }
+    }
+
+    function openDbModal() {
+      document.getElementById('input-supabase-url').value = currentSupabaseUrl;
+      document.getElementById('input-supabase-key').value = currentSupabaseKey;
+      document.getElementById('sql-modal').classList.remove('hidden');
     }
 
     function getStatusBadgeHTML(status) {
@@ -935,11 +1026,15 @@ CREATE POLICY "Allow public read/write" ON public.bags
           .order('created_at', { ascending: false });
 
         if (error) {
-          if (error.code === '42P01' || (error.message && error.message.includes('does not exist'))) {
-            setConnectionStatus('missing_table', 'Setup Needed');
+          const msg = error.message || String(error);
+          if (error.code === '42P01' || msg.toLowerCase().includes('does not exist')) {
+            setConnectionStatus('missing_table', 'Table Missing', msg);
+          } else if (error.status === 401 || msg.toLowerCase().includes('invalid api key') || msg.toLowerCase().includes('jwt')) {
+            setConnectionStatus('error', 'Invalid API Key', `Invalid API Key (${error.status || 401}): ${msg}`);
+            showToast('Invalid API Key — tap the red badge to update', 'error');
           } else {
-            setConnectionStatus('error', 'Error');
-            showToast('DB Error: ' + error.message, 'error');
+            setConnectionStatus('error', 'DB Error', msg);
+            showToast('DB Error: ' + msg, 'error');
           }
           return;
         }
@@ -1495,21 +1590,47 @@ CREATE POLICY "Allow public read/write" ON public.bags
 
       // Header buttons
       document.getElementById('btn-refresh').addEventListener('click', () => fetchAllBags(true));
-      document.getElementById('btn-status-info').addEventListener('click', () => {
-        if (!state.isConnected) document.getElementById('sql-modal').classList.remove('hidden');
-        else showToast('Connected to Supabase database', 'success');
-      });
+      document.getElementById('btn-status-info').addEventListener('click', openDbModal);
 
       // Developer Info Modal
       document.getElementById('btn-dev-info').addEventListener('click', () => document.getElementById('dev-modal').classList.remove('hidden'));
       document.getElementById('btn-close-dev-modal').addEventListener('click', () => document.getElementById('dev-modal').classList.add('hidden'));
       document.getElementById('btn-copy-whatsapp').addEventListener('click', () => copyTextFallback('+94788034000', 'WhatsApp number copied!'));
+      document.getElementById('btn-copy-github').addEventListener('click', () => copyTextFallback('@Osadachami123', 'GitHub username copied!'));
 
-      // SQL Modal
-      document.getElementById('btn-open-sql-modal').addEventListener('click', () => document.getElementById('sql-modal').classList.remove('hidden'));
+      // SQL / DB Connection Modal
+      document.getElementById('btn-open-sql-modal').addEventListener('click', openDbModal);
       document.getElementById('btn-close-sql-modal').addEventListener('click', () => document.getElementById('sql-modal').classList.add('hidden'));
       document.getElementById('btn-copy-sql').addEventListener('click', () => {
         copyTextFallback(document.getElementById('sql-code-block').textContent, 'SQL copied to clipboard!');
+      });
+
+      document.getElementById('btn-test-save-credentials').addEventListener('click', async () => {
+        const newUrl = normalizeSupabaseUrl(document.getElementById('input-supabase-url').value);
+        const newKey = document.getElementById('input-supabase-key').value.trim();
+        if (!newUrl || !newKey) {
+          showToast('Please enter both URL and Anon Key', 'warning');
+          return;
+        }
+        reinitSupabaseClient(newUrl, newKey);
+        localStorage.setItem('adamcabin_sb_url', newUrl);
+        localStorage.setItem('adamcabin_sb_key', newKey);
+        document.getElementById('input-supabase-url').value = newUrl;
+        showToast('Testing new connection...', 'info');
+        await fetchAllBags(true);
+        if (state.isConnected) {
+          document.getElementById('sql-modal').classList.add('hidden');
+        }
+      });
+
+      document.getElementById('btn-reset-credentials').addEventListener('click', () => {
+        localStorage.removeItem('adamcabin_sb_url');
+        localStorage.removeItem('adamcabin_sb_key');
+        reinitSupabaseClient(DEFAULT_SUPABASE_URL, DEFAULT_SUPABASE_ANON_KEY);
+        document.getElementById('input-supabase-url').value = currentSupabaseUrl;
+        document.getElementById('input-supabase-key').value = currentSupabaseKey;
+        showToast('Reset to default credentials', 'info');
+        fetchAllBags(true);
       });
 
       // Confirm Modal
