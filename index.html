@@ -128,6 +128,7 @@
         <button data-tab="add" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">Add Bags</button>
         <button data-tab="lab" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">Lab Tag</button>
         <button data-tab="stock" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">Blend &amp; Pack</button>
+        <button data-tab="orders" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">Orders</button>
         <button data-tab="report" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">Daily Report</button>
       </nav>
 
@@ -541,12 +542,29 @@
         </div>
       </div>
 
+      <div id="order-panel" class="hidden bg-white border-2 border-indigo-200 rounded-2xl p-4 space-y-3">
+        <label class="flex items-center justify-between text-base font-extrabold cursor-pointer">Order mode<input type="checkbox" id="order-on" class="w-7 h-7 accent-indigo-600"></label>
+        <div id="order-fields" class="space-y-3">
+          <div class="grid grid-cols-2 gap-3 text-xs font-semibold text-slate-500">
+            <label>Order number<input id="order-no" class="mt-1 w-full px-3 py-3 rounded-xl border border-slate-300 text-base font-bold text-slate-900"></label>
+            <label>Bags per order<input id="order-size" type="number" inputmode="numeric" min="1" class="mt-1 w-full px-3 py-3 rounded-xl border border-slate-300 text-base font-bold text-slate-900"></label>
+          </div>
+          <p id="order-progress" class="text-sm font-bold text-indigo-700"></p>
+        </div>
+      </div>
+
       <!-- Stock Bags List -->
       <div id="stock-bags-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         <div class="col-span-full bg-white border border-slate-200 rounded-2xl p-10 text-center text-sm text-slate-400">
           No bags in this list.
         </div>
       </div>
+    </section>
+
+    <section id="view-orders" class="view-section hidden space-y-3">
+      <h2 class="text-xl font-extrabold">Orders</h2>
+      <input id="order-search" placeholder="Search order or bag number" class="w-full px-4 py-3 rounded-xl border border-slate-300">
+      <div id="orders-list" class="grid gap-3 sm:grid-cols-2"></div>
     </section>
 
     <!-- ==================== VIEW 5: DAILY REPORT & PDF EXPORT ==================== -->
@@ -677,23 +695,24 @@
 
   <!-- MOBILE BOTTOM NAVIGATION BAR -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 px-2 py-1.5 flex items-center justify-around shadow-lg" id="mobile-nav">
-    <button data-tab="home" class="mobile-nav-tab flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold">
+    <button data-tab="home" class="mobile-nav-tab flex flex-col items-center gap-0.5 px-1.5 py-1 rounded-xl text-[10px] font-bold">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
       Home
     </button>
-    <button data-tab="add" class="mobile-nav-tab flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold">
+    <button data-tab="add" class="mobile-nav-tab flex flex-col items-center gap-0.5 px-1.5 py-1 rounded-xl text-[10px] font-bold">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
       Add
     </button>
-    <button data-tab="lab" class="mobile-nav-tab flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold">
+    <button data-tab="lab" class="mobile-nav-tab flex flex-col items-center gap-0.5 px-1.5 py-1 rounded-xl text-[10px] font-bold">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
       Lab
     </button>
-    <button data-tab="stock" class="mobile-nav-tab flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold">
+    <button data-tab="stock" class="mobile-nav-tab flex flex-col items-center gap-0.5 px-1.5 py-1 rounded-xl text-[10px] font-bold">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
       Stock
     </button>
-    <button data-tab="report" class="mobile-nav-tab flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold">
+    <button data-tab="orders" class="mobile-nav-tab flex flex-col items-center gap-0.5 px-1.5 py-1 rounded-xl text-[10px] font-bold"><span class="text-base leading-5">📦</span>Orders</button>
+    <button data-tab="report" class="mobile-nav-tab flex flex-col items-center gap-0.5 px-1.5 py-1 rounded-xl text-[10px] font-bold">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
       Report
     </button>
@@ -1019,11 +1038,15 @@ CREATE POLICY "Allow public read/write" ON public.bags
       if (showSpin) icon.classList.add('animate-spin');
 
       try {
-        const { data, error } = await supabaseClient
-          .from('bags')
-          .select('*')
-          .eq('bag_type', ACTIVE_BAG_TYPE)
-          .order('created_at', { ascending: false });
+        let data = [], error = null;
+        for (let from = 0; ; from += 1000) {
+          const res = await supabaseClient.from('bags').select('*').eq('bag_type', ACTIVE_BAG_TYPE)
+            .order('created_at', { ascending: false }).order('id').range(from, from + 999);
+          error = res.error;
+          if (error) break;
+          data = data.concat(res.data);
+          if (res.data.length < 1000) break;
+        }
 
         if (error) {
           const msg = error.message || String(error);
@@ -1094,10 +1117,21 @@ CREATE POLICY "Allow public read/write" ON public.bags
       const idArray = Array.isArray(ids) ? ids : [ids];
       if (!idArray.length) return;
 
+      const changes = { status: newStatus, updated_at: new Date().toISOString() };
+      const useOrder = newStatus === 'packed' && order.on;
+      if (useOrder) {
+        if (!order.no) return showToast('Enter an order number', 'warning');
+        const left = order.size - orderCount(order.no);
+        if (idArray.length > left) return showToast(`Order ${order.no} needs only ${Math.max(left, 0)} more`, 'warning');
+        changes.order_no = order.no;
+      } else if (state.bags.some(b => idArray.includes(b.id) && b.order_no)) {
+        changes.order_no = null;
+      }
+
       try {
         const { error } = await supabaseClient
           .from('bags')
-          .update({ status: newStatus, updated_at: new Date().toISOString() })
+          .update(changes)
           .in('id', idArray);
 
         if (error) {
@@ -1107,7 +1141,7 @@ CREATE POLICY "Allow public read/write" ON public.bags
 
         state.bags.forEach(b => {
           if (idArray.includes(b.id)) {
-            b.status = newStatus;
+            Object.assign(b, changes);
             b.updated_at = new Date().toISOString();
           }
         });
@@ -1115,6 +1149,10 @@ CREATE POLICY "Allow public read/write" ON public.bags
         state.labSelectedIds.clear();
         state.stockSelectedIds.clear();
         showToast(toastMsg || `Updated ${idArray.length} bag(s) to ${newStatus.toUpperCase()}`, 'success');
+        if (useOrder && orderCount(order.no) >= order.size) {
+          showToast(`Order ${order.no} is complete`, 'info');
+          if (/^\d+$/.test(order.no)) { order.no = String(Number(order.no) + 1); saveOrder(); }
+        }
         renderAllViews();
       } catch (err) {
         showToast('Network error updating status', 'error');
@@ -1142,6 +1180,43 @@ CREATE POLICY "Allow public read/write" ON public.bags
       );
     }
 
+    // ORDERS
+    const order = {
+      on: localStorage.getItem('ac_order_on') === '1',
+      no: localStorage.getItem('ac_order_no') || '1',
+      size: Number(localStorage.getItem('ac_order_size')) || 44
+    };
+    function saveOrder() {
+      localStorage.setItem('ac_order_on', order.on ? '1' : '0');
+      localStorage.setItem('ac_order_no', order.no);
+      localStorage.setItem('ac_order_size', order.size);
+    }
+    const orderCount = no => state.bags.filter(b => b.status === 'packed' && b.order_no === no).length;
+    const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+    function renderOrders() {
+      document.getElementById('order-panel').classList.toggle('hidden', state.stockSubTab !== 'pack');
+      document.getElementById('order-on').checked = order.on;
+      document.getElementById('order-fields').classList.toggle('hidden', !order.on);
+      document.getElementById('order-no').value = order.no;
+      document.getElementById('order-size').value = order.size;
+      const c = orderCount(order.no);
+      document.getElementById('order-progress').textContent = `${c} / ${order.size} bags sent. ${Math.max(order.size - c, 0)} more needed.`;
+
+      const groups = {};
+      state.bags.filter(b => b.status === 'packed' && b.order_no)
+        .sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)))
+        .forEach(b => (groups[b.order_no] = groups[b.order_no] || []).push(b));
+      const q = document.getElementById('order-search').value.trim().toLowerCase();
+      const found = Object.entries(groups).filter(([no, list]) => !q || no.toLowerCase().includes(q) || list.some(b => String(b.bag_number) === q));
+      document.getElementById('orders-list').innerHTML = found.map(([no, list]) => `
+        <div class="bg-white border border-slate-200 rounded-2xl p-4">
+          <div class="flex justify-between font-extrabold"><span>Order ${esc(no)}</span><span>${list.length} bags</span></div>
+          <p class="text-xs text-slate-500 mb-2">Last sent ${new Date(list[0].updated_at).toLocaleDateString()}</p>
+          <div class="grid grid-cols-5 gap-1.5">${list.map(b => b.bag_number).sort((a, b) => a - b).map(n => `<span class="text-center py-2 rounded-lg bg-indigo-50 text-indigo-800 font-bold text-sm">${n}</span>`).join('')}</div>
+        </div>`).join('') || '<p class="text-slate-400 text-sm">No orders found.</p>';
+    }
+
     // 7. NAVIGATION / TAB SWITCHING
     function switchTab(tabName) {
       state.activeTab = tabName;
@@ -1163,9 +1238,9 @@ CREATE POLICY "Allow public read/write" ON public.bags
       // Mobile nav styles
       document.querySelectorAll('.mobile-nav-tab').forEach(btn => {
         if (btn.dataset.tab === tabName) {
-          btn.className = 'mobile-nav-tab flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold text-slate-900 bg-slate-100';
+          btn.className = 'mobile-nav-tab flex flex-col items-center gap-0.5 px-1.5 py-1 rounded-xl text-[10px] font-bold text-slate-900 bg-slate-100';
         } else {
-          btn.className = 'mobile-nav-tab flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-semibold text-slate-400';
+          btn.className = 'mobile-nav-tab flex flex-col items-center gap-0.5 px-1.5 py-1 rounded-xl text-[10px] font-semibold text-slate-400';
         }
       });
 
@@ -1187,6 +1262,7 @@ CREATE POLICY "Allow public read/write" ON public.bags
       renderLabTagging();
       renderStockActions();
       renderDailyReport();
+      renderOrders();
     }
 
     function renderOverview() {
@@ -1727,12 +1803,14 @@ CREATE POLICY "Allow public read/write" ON public.bags
         state.stockShowHistory = false;
         state.stockSelectedIds.clear();
         renderStockActions();
+        renderOrders();
       });
       document.getElementById('subtab-pack').addEventListener('click', () => {
         state.stockSubTab = 'pack';
         state.stockShowHistory = false;
         state.stockSelectedIds.clear();
         renderStockActions();
+        renderOrders();
       });
       document.getElementById('btn-stock-history-toggle').addEventListener('click', () => {
         state.stockShowHistory = !state.stockShowHistory;
@@ -1762,6 +1840,11 @@ CREATE POLICY "Allow public read/write" ON public.bags
           `${state.stockSelectedIds.size} bag(s) sent to ${state.stockSubTab === 'blend' ? 'Blend' : 'Packing'}!`
         );
       });
+
+      document.getElementById('order-on').addEventListener('change', e => { order.on = e.target.checked; saveOrder(); renderOrders(); });
+      document.getElementById('order-no').addEventListener('change', e => { order.no = e.target.value.trim(); saveOrder(); renderOrders(); });
+      document.getElementById('order-size').addEventListener('change', e => { order.size = Math.max(1, parseInt(e.target.value, 10) || 44); saveOrder(); renderOrders(); });
+      document.getElementById('order-search').addEventListener('input', renderOrders);
 
       // Report listeners
       document.getElementById('report-start-date').addEventListener('change', renderDailyReport);
