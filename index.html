@@ -1138,6 +1138,8 @@ create policy "two staff only" on public.bags for all to authenticated
         </div>`).join('');
     }
 
+    let sentDays = 15; // date groups shown on the Sent page
+
     function renderSentList() {
       const groups = {};
       state.bags.filter(b => b.status === 'packed' && (!document.getElementById('sent-search').value.trim() || String(b.bag_number) === document.getElementById('sent-search').value.trim()))
@@ -1146,13 +1148,18 @@ create policy "two staff only" on public.bags for all to authenticated
           const day = new Date(b.updated_at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
           (groups[day] = groups[day] || []).push(b);
         });
-      document.getElementById('sent-list').innerHTML = Object.entries(groups).map(([day, list], i) => `
+      document.getElementById('sent-list').innerHTML = Object.entries(groups).slice(0, sentDays).map(([day, list], i) => `
         <details class="border border-slate-200 rounded-xl" ${i === 0 ? 'open' : ''}>
           <summary class="cursor-pointer px-3 py-3 text-sm font-bold">${day} <span class="float-right text-emerald-700">${list.length} bags</span></summary>
           <div class="grid grid-cols-4 sm:grid-cols-8 lg:grid-cols-12 gap-2 px-3 pb-3">
             ${list.sort((a, b) => a.bag_number - b.bag_number).map(b => `<div class="text-center rounded-lg bg-emerald-50 py-1.5"><p class="font-extrabold text-emerald-800">#${b.bag_number}</p><p class="text-[10px] text-slate-500">Made ${b.production_date.slice(5)}</p></div>`).join('')}
           </div>
         </details>`).join('') || '<p class="text-sm text-slate-400">No sent bags found.</p>';
+      const left = Object.keys(groups).length - sentDays;
+      if (left > 0) {
+        document.getElementById('sent-list').insertAdjacentHTML('beforeend',
+          `<button onclick="sentDays += 15; renderSentList()" class="w-full py-3.5 rounded-xl border border-slate-300 bg-white text-sm font-bold">Load more (${left} more days)</button>`);
+      }
     }
 
     function renderHomeSearch() {
