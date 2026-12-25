@@ -34,7 +34,7 @@
   </script>
 
   <!-- Supabase JS v2 -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
 
   <!-- jsPDF & AutoTable for PDF Report Export -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -1046,69 +1046,52 @@ create policy "two staff only" on public.bags for all to authenticated
         return false;
       }
 
-      try {
-        const { data, error } = await supabaseClient
-          .from('bags')
-          .insert([{
-            bag_type: ACTIVE_BAG_TYPE,
-            bag_number: num,
-            production_date: productionDate,
-            status: 'pending'
-          }])
-          .select();
-
-        if (error) {
-          if (error.code === '42P01' || (error.message && error.message.includes('does not exist'))) {
-            setConnectionStatus('missing_table');
-            document.getElementById('sql-modal').classList.remove('hidden');
-          } else {
-            showToast('Save failed: ' + error.message, 'error');
-          }
-          return false;
-        }
-
-        if (data && data[0]) {
-          state.bags.unshift(data[0]);
-        }
-        showToast(`Bag #${num} added!`, 'success');
-        renderAllViews();
-        return true;
-      } catch (err) {
-        showToast('Network error saving bag', 'error');
+      if (state.bags.some(x => x.bag_number === num && ['pending', 'pass', 'fail'].includes(x.status))) {
+        showToast(`Bag #${num} is already in stock`, 'warning');
         return false;
       }
+      // Show it at once, save in the background
+      const row = { bag_type: ACTIVE_BAG_TYPE, bag_number: num, production_date: productionDate, status: 'pending' };
+      const temp = { ...row, id: `tmp-${Date.now()}-${num}`, created_at: new Date().toISOString() };
+      state.bags.unshift(temp);
+      renderAllViews();
+      showToast(`Bag #${num} added`, 'success');
+      const failed = msg => {
+        state.bags = state.bags.filter(x => x !== temp);
+        renderAllViews();
+        showToast(`Bag #${num} NOT saved: ${msg}`, 'error');
+      };
+      supabaseClient.from('bags').insert([row]).select().then(({ data, error }) => {
+        if (error) return failed(error.code === '23505' ? 'already in stock' : error.message);
+        Object.assign(temp, data[0]);
+        renderAllViews();
+      }, () => failed('network error'));
+      return true;
     }
 
     async function updateBagStatus(ids, newStatus, toastMsg) {
       const idArray = Array.isArray(ids) ? ids : [ids];
       if (!idArray.length) return;
 
+      if (idArray.some(id => String(id).startsWith('tmp-'))) return showToast('Still saving, try again in a moment', 'warning');
       const changes = { status: newStatus, updated_at: new Date().toISOString() };
-      
-      try {
-        const { error } = await supabaseClient
-          .from('bags')
-          .update(changes)
-          .in('id', idArray);
+      const before = state.bags.filter(x => idArray.includes(x.id)).map(x => [x, { status: x.status, updated_at: x.updated_at }]);
+      before.forEach(([x]) => Object.assign(x, changes));
+      state.labSelectedIds.clear();
+      state.stockSelectedIds.clear();
+      renderAllViews();
+      showToast(toastMsg || `Updated ${idArray.length} bag(s)`, 'success');
 
-        if (error) {
-          showToast('Update failed: ' + error.message, 'error');
-          return;
-        }
-
-        state.bags.forEach(b => {
-          if (idArray.includes(b.id)) {
-            Object.assign(b, changes);
-            b.updated_at = new Date().toISOString();
-          }
-        });
-
-        state.labSelectedIds.clear();
-        state.stockSelectedIds.clear();
-        showToast(toastMsg || `Updated ${idArray.length} bag(s) to ${newStatus.toUpperCase()}`, 'success');
+      const failed = msg => {
+        before.forEach(([x, old]) => Object.assign(x, old));
         renderAllViews();
+        showToast('NOT saved: ' + msg, 'error');
+      };
+      try {
+        const { error } = await supabaseClient.from('bags').update(changes).in('id', idArray);
+        if (error) failed(error.message);
       } catch (err) {
-        showToast('Network error updating status', 'error');
+        failed('network error');
       }
     }
 
