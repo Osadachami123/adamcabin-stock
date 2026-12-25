@@ -109,6 +109,36 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col pb-20 md:pb-6">
+  <div id="login-screen" style="z-index:100;background:radial-gradient(circle at 20% 0%,#115e59,transparent 55%),#0b1418" class="fixed inset-0 overflow-y-auto">
+    <div class="min-h-full flex flex-col items-center justify-center p-5">
+      <div class="w-full max-w-sm">
+        <div class="text-center text-white mb-6">
+          <div class="mx-auto w-16 h-16 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-2xl font-extrabold">AC</div>
+          <h1 class="text-3xl font-extrabold mt-4 tracking-tight">Adam Carbon</h1>
+          <p class="text-sm text-teal-100 mt-1">6×12 bag stock</p>
+        </div>
+        <div class="bg-white rounded-3xl p-6 shadow-2xl space-y-4">
+          <label class="block text-xs font-bold text-slate-500">Phone number
+            <input id="login-phone" type="tel" autocomplete="username" placeholder="07X XXX XXXX" class="mt-1.5 w-full px-4 py-3.5 rounded-2xl border border-slate-200 bg-slate-50 text-base font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600">
+          </label>
+          <label class="block text-xs font-bold text-slate-500">Password
+            <span class="relative block mt-1.5">
+              <input id="login-pass" type="password" autocomplete="current-password" placeholder="Your password" class="pr-16 w-full px-4 py-3.5 rounded-2xl border border-slate-200 bg-slate-50 text-base font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600">
+              <button type="button" id="login-show" class="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-2 text-xs font-bold text-teal-700">Show</button>
+            </span>
+          </label>
+          <p id="login-error" role="alert" class="text-sm font-bold text-red-600 empty:hidden"></p>
+          <button id="login-btn" class="w-full py-4 rounded-2xl bg-teal-700 text-white text-base font-extrabold shadow-lg active:scale-95">Log in</button>
+        </div>
+        <p class="text-center text-xs text-slate-400 mt-6">Developed by Osanda Chamikara · +94 78 803 4000</p>
+      </div>
+    </div>
+  </div>
+  <script>
+    // Already logged in on this device: do not flash the login screen
+    try { if (localStorage.getItem('sb-ulzdhnxkbqbhubeeuvyr-auth-token')) document.getElementById('login-screen').classList.add('hidden'); } catch (e) {}
+  </script>
+
 
   <!-- TOP HEADER -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
@@ -333,6 +363,7 @@
       <button onclick="switchTab('sent'); window.scrollTo(0,0)" class="w-full bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex justify-between items-center text-sm font-bold active:scale-95">
         <span>📦 View sent bags</span><span aria-hidden="true">→</span>
       </button>
+      <button onclick="logout()" class="w-full py-3 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-red-600">Log out</button>
     </section>
 
     <!-- ==================== VIEW 2: ADD BAGS (MORNING ENTRY) ==================== -->
@@ -718,25 +749,22 @@
           <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Supabase Table Setup SQL</h4>
           <button id="btn-copy-sql" class="px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Copy SQL</button>
         </div>
-        <pre id="sql-code-block" class="bg-slate-900 text-emerald-300 p-4 rounded-2xl text-[11px] font-mono overflow-x-auto leading-relaxed">CREATE TABLE IF NOT EXISTS public.bags (
-  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  bag_type TEXT NOT NULL DEFAULT '6x12',
-  bag_number INTEGER NOT NULL,
-  production_date DATE NOT NULL,
-  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'pass', 'fail', 'blended', 'packed')),
-  created_at TIMESTAMPTZ DEFAULT now(),
-  updated_at TIMESTAMPTZ DEFAULT now()
-);
+        <pre id="sql-code-block" class="bg-slate-900 text-emerald-300 p-4 rounded-2xl text-[11px] font-mono overflow-x-auto leading-relaxed">-- Login only: run once in Supabase SQL Editor
+alter table public.bags enable row level security;
 
-CREATE INDEX IF NOT EXISTS idx_bags_date ON public.bags(production_date);
-CREATE INDEX IF NOT EXISTS idx_bags_status ON public.bags(status);
-CREATE INDEX IF NOT EXISTS idx_bags_type ON public.bags(bag_type);
+do $$ declare p record; begin
+  for p in select policyname from pg_policies where schemaname = 'public' and tablename = 'bags' loop
+    execute format('drop policy %I on public.bags', p.policyname);
+  end loop;
+end $$;
 
-ALTER TABLE public.bags ENABLE ROW LEVEL SECURITY;
+revoke all on public.bags from anon;
+grant select, insert, update, delete on public.bags to authenticated;
 
-DROP POLICY IF EXISTS "Allow public read/write" ON public.bags;
-CREATE POLICY "Allow public read/write" ON public.bags
-  FOR ALL USING (true) WITH CHECK (true);</pre>
+create policy "two staff only" on public.bags for all to authenticated
+  using ((auth.jwt() -&gt;&gt; 'email') in ('94788034000@adamcarbon.local', '94770608710@adamcarbon.local'))
+  with check ((auth.jwt() -&gt;&gt; 'email') in ('94788034000@adamcarbon.local', '94770608710@adamcarbon.local'));
+</pre>
       </div>
     </div>
   </div>
@@ -753,26 +781,22 @@ CREATE POLICY "Allow public read/write" ON public.bags
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
       </div>
-      <pre id="sql-code-block" class="bg-slate-900 text-emerald-300 p-4 rounded-2xl text-xs font-mono overflow-x-auto leading-relaxed">CREATE TABLE public.bags (
-  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  bag_type TEXT NOT NULL DEFAULT '6x12',
-  bag_number INTEGER NOT NULL,
-  production_date DATE NOT NULL,
-  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'pass', 'fail', 'blended', 'packed')),
-  created_at TIMESTAMPTZ DEFAULT now(),
-  updated_at TIMESTAMPTZ DEFAULT now()
-);
+      <pre id="sql-code-block" class="bg-slate-900 text-emerald-300 p-4 rounded-2xl text-xs font-mono overflow-x-auto leading-relaxed">-- Login only: run once in Supabase SQL Editor
+alter table public.bags enable row level security;
 
-CREATE INDEX idx_bags_date ON public.bags(production_date);
-CREATE INDEX idx_bags_status ON public.bags(status);
-CREATE INDEX idx_bags_type ON public.bags(bag_type);
+do $$ declare p record; begin
+  for p in select policyname from pg_policies where schemaname = 'public' and tablename = 'bags' loop
+    execute format('drop policy %I on public.bags', p.policyname);
+  end loop;
+end $$;
 
-ALTER TABLE public.bags ENABLE ROW LEVEL SECURITY;
+revoke all on public.bags from anon;
+grant select, insert, update, delete on public.bags to authenticated;
 
-CREATE POLICY "Allow public read/write" ON public.bags
-  DROP POLICY IF EXISTS "Allow public read/write" ON public.bags;
-CREATE POLICY "Allow public read/write" ON public.bags
-  FOR ALL USING (true) WITH CHECK (true);</pre>
+create policy "two staff only" on public.bags for all to authenticated
+  using ((auth.jwt() -&gt;&gt; 'email') in ('94788034000@adamcarbon.local', '94770608710@adamcarbon.local'))
+  with check ((auth.jwt() -&gt;&gt; 'email') in ('94788034000@adamcarbon.local', '94770608710@adamcarbon.local'));
+</pre>
       </div>
     </div>
   </div>
@@ -811,6 +835,25 @@ CREATE POLICY "Allow public read/write" ON public.bags
       currentSupabaseUrl = normalizeSupabaseUrl(url);
       currentSupabaseKey = (key || '').trim();
       supabaseClient = window.supabase.createClient(currentSupabaseUrl, currentSupabaseKey);
+    }
+
+    // LOGIN
+    async function login() {
+      let phone = document.getElementById('login-phone').value.replace(/\D/g, '');
+      if (phone.startsWith('0')) phone = '94' + phone.slice(1);
+      const password = document.getElementById('login-pass').value;
+      const error = document.getElementById('login-error');
+      if (!phone || !password) { error.textContent = 'Enter phone number and password.'; return; }
+      error.textContent = 'Signing in…';
+      const res = await supabaseClient.auth.signInWithPassword({ email: `${phone}@adamcarbon.local`, password });
+      if (res.error) { error.textContent = res.error.status === 400 ? 'Wrong phone number or password.' : res.error.message; return; }
+      error.textContent = '';
+      document.getElementById('login-pass').value = '';
+      fetchAllBags(true);
+    }
+    async function logout() {
+      await supabaseClient.auth.signOut();
+      location.reload();
     }
 
     // 2. APPLICATION STATE
@@ -949,6 +992,9 @@ CREATE POLICY "Allow public read/write" ON public.bags
 
     // 6. SUPABASE DATA OPERATIONS
     async function fetchAllBags(showSpin = false) {
+      const { data: auth } = await supabaseClient.auth.getSession();
+      document.getElementById('login-screen').classList.toggle('hidden', !!auth.session);
+      if (!auth.session) return;
       const icon = document.getElementById('refresh-icon');
       if (showSpin) icon.classList.add('animate-spin');
 
@@ -1500,6 +1546,14 @@ CREATE POLICY "Allow public read/write" ON public.bags
       document.getElementById('add-date-input').value = YESTERDAY_DATE;
       document.getElementById('report-start-date').value = YESTERDAY_DATE;
       document.getElementById('report-end-date').value = YESTERDAY_DATE;
+
+      document.getElementById('login-btn').addEventListener('click', login);
+      document.getElementById('login-show').addEventListener('click', e => {
+        const input = document.getElementById('login-pass');
+        input.type = input.type === 'password' ? 'text' : 'password';
+        e.target.textContent = input.type === 'password' ? 'Show' : 'Hide';
+      });
+      document.getElementById('login-pass').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
 
       // Navigation clicks
       document.querySelectorAll('.nav-tab, .mobile-nav-tab').forEach(btn => {
